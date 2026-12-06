@@ -1,0 +1,193 @@
+@use '../abstracts' as *;
+
+.work {
+  &__filter {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    button {
+      height: 50px;
+      padding: 0 28px;
+      font-size: 16px;
+      font-weight: 500;
+      color: $c-gray;
+      border: 1px solid $c-line;
+      border-radius: 50px;
+      transition: all 0.3s;
+
+      &:hover { color: $c-primary; border-color: $c-primary; }
+      &.is-active { color: $c-white; background: $c-primary; border-color: $c-primary; font-weight: 600; }
+    }
+  }
+
+  &__count {
+    margin: 60px 0 20px;
+    font-size: 15px;
+    color: $c-gray;
+
+    strong { color: $c-primary; }
+  }
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px 20px;
+
+    li {
+      animation: workIn 0.6s $ease both;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      text-align: left;
+    }
+  }
+
+  &__img {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: $c-bg;
+
+    img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.6s $ease;
+    }
+
+    &::after {
+      content: '+';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 50px;
+      font-weight: 200;
+      color: $c-white;
+      background: rgba(15, 59, 32, 0.6);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+  }
+  &__list button:hover &__img img { transform: scale(1.08); }
+  &__list button:hover &__img::after { opacity: 1; }
+
+  &__cate {
+    display: block;
+    margin-top: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    color: $c-black;
+  }
+
+  &__more {
+    margin-top: 70px;
+    text-align: center;
+
+    &.is-hide { display: none; }
+  }
+
+  @include tab { &__list { grid-template-columns: repeat(3, 1fr); } }
+  @include mo {
+    &__filter {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      margin: 0 -20px;
+      padding: 0 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      &::-webkit-scrollbar { display: none; }
+
+      button { flex: 0 0 auto; height: 40px; padding: 0 18px; font-size: 14px; }
+    }
+    &__count { margin: 30px 0 14px; font-size: 14px; }
+    &__list { grid-template-columns: repeat(2, 1fr); gap: 20px 10px; }
+    &__cate { margin-top: 8px; font-size: 14px; }
+    &__more { margin-top: 40px; }
+  }
+}
+
+@keyframes workIn {
+  from { opacity: 0; transform: translateY(30px); }
+}
+
+// ===== 크게보기 =====
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.92);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+
+  &.is-open { opacity: 1; visibility: visible; }
+
+  &__slider { width: 100%; height: 80vh; }
+  .swiper-slide {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 100px;
+
+    img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  }
+
+  &__close {
+    position: absolute;
+    top: 24px; right: 24px;
+    z-index: 2;
+    width: 48px; height: 48px;
+
+    &::before, &::after {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 30px; height: 2px;
+      background: $c-white;
+    }
+    &::before { transform: translate(-50%, -50%) rotate(45deg); }
+    &::after { transform: translate(-50%, -50%) rotate(-45deg); }
+  }
+
+  &__prev, &__next {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 60px; height: 60px;
+    margin-top: -30px;
+
+    &::before {
+      content: '';
+      display: block;
+      width: 20px; height: 20px;
+      margin: 0 auto;
+      border-top: 2px solid $c-white;
+      border-left: 2px solid $c-white;
+    }
+    &.swiper-button-disabled { opacity: 0.2; }
+  }
+  &__prev { left: 20px; &::before { transform: rotate(-45deg); } }
+  &__next { right: 20px; &::before { transform: rotate(135deg); } }
+
+  &__info {
+    margin-top: 20px;
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.7);
+    text-align: center;
+  }
+
+  @include mo {
+    &__slider { height: 70vh; }
+    .swiper-slide { padding: 0; }
+    &__prev, &__next { display: none; }
+    &__close { top: 12px; right: 12px; }
+  }
+}

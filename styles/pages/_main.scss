@@ -1,0 +1,707 @@
+@use '../abstracts' as *;
+
+// ==============================
+// 메인 비주얼
+// ==============================
+.main-visual {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 640px;
+  color: $c-white;
+  overflow: hidden;
+
+  &__slider { height: 100%; }
+
+  &__bg {
+    position: absolute;
+    inset: 0;
+    @include bg-cover;
+    transform: scale(1.15);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(8, 24, 14, 0.75) 0%, rgba(8, 24, 14, 0.25) 70%);
+    }
+  }
+  .swiper-slide-active &__bg { transform: scale(1); transition: transform 7s linear; }
+
+  &__txt {
+    position: absolute;
+    top: 50%; left: 50%;
+    z-index: 2;
+    transform: translate(-50%, -45%);
+  }
+
+  &__en {
+    font-family: $ff-en;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    color: $c-point;
+  }
+
+  &__tit {
+    margin-top: 24px;
+    font-size: 84px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+
+    span { display: block; overflow: hidden; }
+    em { font-style: normal; color: $c-point; }
+  }
+
+  &__desc {
+    margin-top: 28px;
+    font-size: 22px;
+    font-weight: 300;
+    opacity: 0.85;
+  }
+
+  &__btns {
+    display: flex;
+    gap: 12px;
+    margin-top: 50px;
+  }
+
+  // 슬라이드 카운트 + 진행바
+  &__ctrl {
+    position: absolute;
+    left: 50%; bottom: 70px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    transform: translateX(-50%);
+  }
+
+  &__count {
+    font-family: $ff-en;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.6);
+    letter-spacing: 0.05em;
+
+    strong { font-size: 18px; color: $c-white; }
+  }
+
+  &__bar {
+    position: relative;
+    width: 200px; height: 2px;
+    background: rgba(255, 255, 255, 0.3);
+
+    span {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: $c-white;
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+  }
+
+  &__scroll {
+    position: absolute;
+    right: 50px; bottom: 70px;
+    z-index: 2;
+    padding-bottom: 70px;
+    font-family: $ff-en;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    writing-mode: vertical-rl;
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 50%;
+      width: 1px; height: 60px;
+      background: linear-gradient($c-white 50%, rgba(255, 255, 255, 0.3) 50%);
+      background-size: 100% 200%;
+      animation: scrollLine 2s infinite;
+    }
+  }
+
+  @include tab {
+    &__tit { font-size: 60px; }
+    &__desc { font-size: 18px; }
+    &__scroll { display: none; }
+  }
+  @include mo {
+    min-height: 560px;
+
+    &__txt { transform: translate(-50%, -50%); }
+    &__en { font-size: 12px; letter-spacing: 0.2em; }
+    &__tit { margin-top: 16px; font-size: 40px; }
+    &__desc { margin-top: 16px; font-size: 15px; }
+    &__btns { margin-top: 32px; gap: 8px; }
+    &__ctrl { bottom: 40px; }
+    &__bar { width: 120px; }
+  }
+}
+
+@keyframes scrollLine {
+  from { background-position: 0 100%; }
+  to { background-position: 0 -100%; }
+}
+
+// ==============================
+// 회사소개
+// ==============================
+.main-about {
+  padding: 180px 0;
+
+  .inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 80px;
+  }
+
+  &__txt { flex: 0 0 auto; }
+
+  &__desc {
+    margin-bottom: 50px;
+    font-size: 18px;
+    line-height: 1.9;
+    color: $c-gray;
+  }
+
+  &__img {
+    position: relative;
+    flex: 0 1 760px;
+    padding-bottom: 80px;
+    transition-delay: 0.2s;
+  }
+
+  &__img-big {
+    width: 82%;
+    aspect-ratio: 4 / 3;
+    margin-left: auto;
+    overflow: hidden;
+
+    img { width: 100%; height: 100%; object-fit: cover; }
+  }
+
+  &__img-sm {
+    position: absolute;
+    left: 0; bottom: 0;
+    width: 42%;
+    aspect-ratio: 1;
+    border: 10px solid $c-white;
+    overflow: hidden;
+
+    img { width: 100%; height: 100%; object-fit: cover; }
+  }
+
+  @include tab {
+    padding: 100px 0;
+    .inner { flex-direction: column; align-items: flex-start; gap: 50px; }
+    &__img { width: 100%; flex: none; }
+  }
+  @include mo {
+    padding: 70px 0;
+    &__desc { margin-bottom: 30px; font-size: 15px; }
+    &__img { padding-bottom: 40px; }
+    &__img-sm { border-width: 6px; }
+  }
+}
+
+// ==============================
+// 사업분야 (가로 아코디언)
+// ==============================
+.main-biz {
+  padding: 140px 0 0;
+  background: $c-primary-dk;
+
+  &__list {
+    display: flex;
+    height: 640px;
+  }
+
+  &__item {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    transition: flex 0.7s $ease;
+
+    & + & { border-left: 1px solid rgba(255, 255, 255, 0.15); }
+    &.is-active { flex: 3; }
+
+    a { display: block; height: 100%; }
+  }
+
+  &__bg {
+    position: absolute;
+    inset: 0;
+    @include bg-cover;
+    filter: grayscale(0.6) brightness(0.45);
+    transition: filter 0.7s, transform 1.2s $ease;
+  }
+  &__item.is-active &__bg { filter: none; transform: scale(1.05); }
+  &__item.is-active &__bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 40%, rgba(0, 0, 0, 0.7));
+  }
+
+  &__con {
+    position: absolute;
+    left: 40px; right: 40px; bottom: 50px;
+    color: $c-white;
+  }
+
+  &__num {
+    display: block;
+    font-family: $ff-en;
+    font-size: 15px;
+    font-weight: 700;
+    color: $c-point;
+  }
+
+  &__tit {
+    display: block;
+    margin-top: 12px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.35;
+    transition: font-size 0.4s;
+  }
+  &__item.is-active &__tit { font-size: 30px; white-space: nowrap; }
+
+  &__desc {
+    max-height: 0;
+    margin-top: 0;
+    font-size: 16px;
+    line-height: 1.7;
+    opacity: 0;
+    overflow: hidden;
+    transition: opacity 0.4s, max-height 0.4s, margin 0.4s;
+  }
+  &__item.is-active &__desc {
+    max-height: 100px;
+    margin-top: 16px;
+    opacity: 0.85;
+    transition-delay: 0.3s;
+  }
+
+  @include pc {
+    &__con { left: 24px; right: 24px; }
+    &__tit { font-size: 19px; }
+    &__item.is-active &__tit { font-size: 26px; }
+  }
+  // 태블릿 이하 : 세로 리스트
+  @include tab {
+    padding: 100px 0 0;
+
+    &__list { flex-direction: column; height: auto; }
+    &__item {
+      flex: none !important;
+      height: 220px;
+      & + & { border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.15); }
+    }
+    &__bg { filter: brightness(0.5) !important; }
+    &__tit, &__item.is-active &__tit { font-size: 24px; }
+    &__desc { max-height: 100px; margin-top: 10px; opacity: 0.85; }
+  }
+  @include mo {
+    padding: 70px 0 0;
+    &__item { height: 180px; }
+    &__con { left: 20px; right: 20px; bottom: 24px; }
+    &__num { font-size: 13px; }
+    &__tit, &__item.is-active &__tit { margin-top: 6px; font-size: 20px; }
+    &__desc { font-size: 14px; }
+  }
+}
+
+// ==============================
+// 시공실적
+// ==============================
+.main-work {
+  padding: 180px 0;
+  overflow: hidden;
+
+  &__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  &__nav {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 60px;
+
+    button {
+      width: 56px; height: 56px;
+      border: 1px solid $c-line;
+      border-radius: 50%;
+      transition: background 0.3s, border-color 0.3s;
+
+      &::before {
+        content: '';
+        display: block;
+        width: 10px; height: 10px;
+        margin: 0 auto;
+        border-top: 2px solid $c-black;
+        border-left: 2px solid $c-black;
+      }
+      &:hover { background: $c-primary; border-color: $c-primary; }
+      &:hover::before { border-color: $c-white; }
+      &.swiper-button-disabled { opacity: 0.3; pointer-events: none; }
+    }
+  }
+  &__prev::before { transform: translateX(2px) rotate(-45deg); }
+  &__next::before { transform: translateX(-2px) rotate(135deg); }
+
+  &__slider { overflow: visible !important; }
+
+  &__img {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+
+    img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.6s $ease;
+    }
+  }
+  .swiper-slide a:hover &__img img { transform: scale(1.08); }
+
+  &__cate {
+    display: block;
+    margin-top: 18px;
+    font-size: 17px;
+    font-weight: 600;
+    color: $c-black;
+  }
+
+  &__more { margin-top: 70px; text-align: center; }
+
+  @include tab { padding: 100px 0; }
+  @include mo {
+    padding: 70px 0;
+    &__nav { display: none; }
+    &__cate { margin-top: 12px; font-size: 15px; }
+    &__more { margin-top: 40px; }
+  }
+}
+
+// ==============================
+// 공사과정
+// ==============================
+.main-process {
+  padding: 160px 0;
+  background: $c-bg;
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    counter-reset: step;
+
+    li {
+      position: relative;
+      padding: 50px 36px 56px;
+      background: $c-white;
+      transition: transform 0.4s $ease, box-shadow 0.4s;
+
+      &:nth-child(2) { transition-delay: 0.1s; }
+      &:nth-child(3) { transition-delay: 0.2s; }
+      &:nth-child(4) { transition-delay: 0.3s; }
+
+      &:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.06);
+      }
+    }
+
+    strong {
+      display: block;
+      margin-top: 50px;
+      font-size: 22px;
+      font-weight: 700;
+      color: $c-black;
+    }
+
+    p {
+      margin-top: 14px;
+      font-size: 16px;
+      line-height: 1.7;
+      color: $c-gray;
+    }
+  }
+
+  &__step {
+    font-family: $ff-en;
+    font-size: 14px;
+    font-weight: 700;
+    color: $c-primary;
+    letter-spacing: 0.05em;
+  }
+
+  @include tab {
+    padding: 100px 0;
+    &__list { grid-template-columns: repeat(2, 1fr); }
+  }
+  @include mo {
+    padding: 70px 0;
+    &__list {
+      grid-template-columns: 1fr;
+      gap: 12px;
+      li { padding: 28px 24px; }
+      strong { margin-top: 16px; font-size: 19px; }
+      p { margin-top: 8px; font-size: 14px; br { display: none; } }
+    }
+  }
+}
+
+// ==============================
+// 문의 배너
+// ==============================
+.main-contact {
+  position: relative;
+  padding: 150px 0;
+  color: $c-white;
+  text-align: center;
+  overflow: hidden;
+
+  &__bg {
+    position: absolute;
+    inset: -15% 0;
+    @include bg-cover;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 59, 32, 0.82);
+    }
+  }
+
+  .inner { position: relative; }
+
+  &__en {
+    font-family: $ff-en;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: $c-point;
+  }
+
+  &__tit {
+    margin-top: 16px;
+    font-size: 42px;
+    font-weight: 700;
+  }
+
+  &__desc {
+    margin-top: 14px;
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  &__btns {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 40px;
+    margin-top: 48px;
+  }
+
+  // 전화번호 = 버튼급 CTA
+  &__tel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: $ff-en;
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1.1;
+    transition: color 0.3s;
+
+    span {
+      margin-bottom: 6px;
+      font-family: $ff-base;
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.6);
+    }
+    &:hover { color: $c-point; }
+  }
+
+  @include tab { padding: 100px 0; }
+  @include mo {
+    padding: 70px 0;
+    &__en { font-size: 12px; }
+    &__tit { font-size: 24px; }
+    &__desc { font-size: 15px; }
+    &__btns { flex-direction: column; gap: 24px; margin-top: 30px; }
+    &__tel { align-items: center; font-size: 32px; }
+  }
+}
+
+// ==============================
+// 숫자로 보는 자연건축
+// ==============================
+.main-stats {
+  padding: 0 0 170px;
+
+  .inner {
+    padding-top: 140px;
+    border-top: 1px solid $c-line;
+  }
+
+  &__head { text-align: center; }
+
+  &__tit {
+    font-size: 46px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: $c-black;
+
+    em { color: $c-primary; font-style: normal; }
+  }
+
+  &__desc {
+    margin-top: 22px;
+    font-size: 18px;
+    line-height: 1.7;
+    color: $c-gray;
+    word-break: keep-all;
+  }
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 100px;
+  }
+
+  &__item {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    padding: 0 30px;
+
+    & + & { border-left: 1px solid $c-line; }
+  }
+
+  &__label {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: $c-primary;
+  }
+
+  // ----- 라인 아이콘 -----
+  &__ico {
+    justify-self: center;
+    width: 130px;
+    height: auto;
+    overflow: visible;
+
+    // 선 : 그려지는 효과 (pathLength=1 기준)
+    .ln, .ck {
+      fill: none;
+      stroke: $c-black;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      transition: stroke-dashoffset 1.4s $ease;
+    }
+    .ck { stroke: $c-white; stroke-width: 3; transition-duration: 0.5s; }
+
+    // 포인트 면 : 선이 다 그려진 뒤 톡 튀어나옴
+    .pt {
+      fill: $c-point;
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(0);
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 1s;
+    }
+  }
+
+  &__num {
+    grid-column: 1 / -1;
+    margin-top: 40px;
+    font-family: $ff-en;
+    font-size: 76px;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: $c-black;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+
+    small {
+      margin-left: 4px;
+      font-family: $ff-base;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+  }
+
+  // 화면 진입 시 (JS 에서 .is-play)
+  &__item.is-play {
+    .ln, .ck { stroke-dashoffset: 0; }
+    .ck { transition-delay: 1.3s; }
+    .pt { transform: scale(1); }
+  }
+  @for $i from 2 through 4 {
+    &__item:nth-child(#{$i}) { .ln, .pt, .ck { transition-delay: 0.15s * ($i - 1); } }
+    &__item:nth-child(#{$i}).is-play .pt { transition-delay: 1s + 0.15s * ($i - 1); }
+    &__item:nth-child(#{$i}).is-play .ck { transition-delay: 1.3s + 0.15s * ($i - 1); }
+  }
+
+  // 크레인 고리 : 그려진 뒤 살랑살랑
+  &__hook {
+    transform-box: fill-box;
+    transform-origin: top center;
+  }
+  &__item.is-play &__hook { animation: stats-swing 3s ease-in-out 2s infinite; }
+
+  // ----- 반응형 -----
+  @include pc {
+    &__item { padding: 0 20px; }
+    &__ico { width: 100px; }
+    &__num { font-size: 60px; }
+  }
+
+  @include tab {
+    padding-bottom: 120px;
+    .inner { padding-top: 100px; }
+    &__tit { font-size: 36px; }
+    &__list { grid-template-columns: repeat(2, 1fr); row-gap: 60px; margin-top: 70px; }
+    &__item:nth-child(3) { border-left: 0; }
+  }
+
+  @include mo {
+    padding-bottom: 80px;
+    .inner { padding-top: 70px; }
+    &__tit { font-size: 26px; }
+    &__desc { margin-top: 14px; font-size: 15px; }
+    &__list { row-gap: 40px; margin-top: 44px; }
+    &__item { padding: 0 12px; }
+    &__label { font-size: 13px; }
+    &__ico { width: 70px; }
+    &__num { margin-top: 20px; font-size: 40px; small { font-size: 13px; } }
+  }
+
+  // 모션 최소화 설정 사용자 : 바로 완성 상태
+  @media (prefers-reduced-motion: reduce) {
+    &__ico .ln, &__ico .ck { stroke-dashoffset: 0; transition: none; }
+    &__ico .pt { transform: none; transition: none; }
+    &__hook { animation: none !important; }
+  }
+}
+
+@keyframes stats-swing {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(6deg); }
+}

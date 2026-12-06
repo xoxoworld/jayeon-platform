@@ -1,0 +1,25 @@
+@use 'variables' as *;
+
+// 반응형 (max-width)
+@mixin pc { @media (max-width: $bp-pc) { @content; } }
+@mixin tab { @media (max-width: $bp-tab) { @content; } }
+@mixin mo { @media (max-width: $bp-mo) { @content; } }
+
+@mixin ellipsis($line: 1) {
+  @if $line == 1 {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  } @else {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: $line;
+    -webkit-box-orient: vertical;
+  }
+}
+
+@mixin bg-cover {
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+}
