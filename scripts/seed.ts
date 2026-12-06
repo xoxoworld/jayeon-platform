@@ -26,7 +26,7 @@ export async function seedDatabase(client: SupabaseClient) {
   const categories = readJson<{ slug: string; label: string; sort_order: number }[]>("categories.json");
   check(await client.from("categories").upsert(categories), "upsert categories");
 
-  check(await client.from("site_stats").upsert(readJson("stats.json")), "upsert site_stats");
+  check(await client.from("site_stats").upsert(readJson<Record<string, unknown>[]>("stats.json")), "upsert site_stats");
 
   const { rows, images } = mapWorks(readJson<LegacyWork[]>("works.json"), categories.map((c) => c.slug));
   check(await client.from("works").delete().eq("is_seed", true), "clear seed works");
