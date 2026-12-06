@@ -1,0 +1,48 @@
+import { expect, test } from "@playwright/test";
+import { countForbidden } from "./forbidden";
+
+const PAGES: [path: string, title: RegExp][] = [
+  ["/", /생각하는 건축/],
+  ["/company", /회사소개/],
+  ["/company/location", /회사소개/],
+  ["/business", /사업분야/],
+  ["/guide", /시공안내/],
+];
+
+
+for (const [path, title] of PAGES) {
+  test(`${path} renders its title and no real company details`, async ({ page }) => {
+    const res = await page.goto(path);
+    expect(res?.status()).toBe(200);
+    const heading = path === "/" ? page.locator(".main-visual__tit") : page.locator(".sub-visual__tit");
+    await expect(heading).toHaveText(title);
+    expect(countForbidden(await page.content()), "real company details on the page").toBe(0);
+  });
+}
+
+test.describe("main stats", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("show the seeded final values", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".main-stats__num")).toHaveText([/^15/, /^500/, /^5/, /^92/]);
+  });
+});
+
+test("location falls back to address and map links without map keys", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/company/location");
+  const section = page.locator(".loc-map");
+  await section.scrollIntoViewIfNeeded();
+  await expect(section).toContainText("경기도 데모시 포트폴리오로 1");
+  await expect(section.getByRole("link", { name: "지도 앱에서 길찾기" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("business anchor tab scrolls to its section", async ({ page }) => {
+  await page.goto("/business");
+  await page.locator(".biz-tab a[href='#floor']").click();
+  await expect(page).toHaveURL(/#floor$/);
+  await expect(page.locator("#floor")).toBeInViewport();
+});

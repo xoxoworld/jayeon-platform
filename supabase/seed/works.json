@@ -1,0 +1,374 @@
+[
+  {
+    "id": 5878,
+    "cat": "residence"
+  },
+  {
+    "id": 5877,
+    "cat": "residence"
+  },
+  {
+    "id": 5876,
+    "cat": "residence"
+  },
+  {
+    "id": 5875,
+    "cat": "civil"
+  },
+  {
+    "id": 5874,
+    "cat": "civil"
+  },
+  {
+    "id": 5873,
+    "cat": "civil"
+  },
+  {
+    "id": 5872,
+    "cat": "civil"
+  },
+  {
+    "id": 5871,
+    "cat": "steel"
+  },
+  {
+    "id": 5870,
+    "cat": "commercial"
+  },
+  {
+    "id": 5869,
+    "cat": "commercial"
+  },
+  {
+    "id": 5868,
+    "cat": "commercial"
+  },
+  {
+    "id": 5867,
+    "cat": "commercial"
+  },
+  {
+    "id": 5866,
+    "cat": "civil"
+  },
+  {
+    "id": 5865,
+    "cat": "civil"
+  },
+  {
+    "id": 5864,
+    "cat": "civil"
+  },
+  {
+    "id": 5863,
+    "cat": "civil"
+  },
+  {
+    "id": 5862,
+    "cat": "commercial"
+  },
+  {
+    "id": 5861,
+    "cat": "commercial"
+  },
+  {
+    "id": 5860,
+    "cat": "residence"
+  },
+  {
+    "id": 5859,
+    "cat": "commercial"
+  },
+  {
+    "id": 5857,
+    "cat": "floor"
+  },
+  {
+    "id": 5856,
+    "cat": "floor"
+  },
+  {
+    "id": 5855,
+    "cat": "steel"
+  },
+  {
+    "id": 5854,
+    "cat": "commercial"
+  },
+  {
+    "id": 5853,
+    "cat": "commercial"
+  },
+  {
+    "id": 5852,
+    "cat": "commercial"
+  },
+  {
+    "id": 5851,
+    "cat": "residence"
+  },
+  {
+    "id": 5850,
+    "cat": "residence"
+  },
+  {
+    "id": 5849,
+    "cat": "residence"
+  },
+  {
+    "id": 5848,
+    "cat": "floor"
+  },
+  {
+    "id": 5847,
+    "cat": "residence"
+  },
+  {
+    "id": 5846,
+    "cat": "residence"
+  },
+  {
+    "id": 5845,
+    "cat": "residence"
+  },
+  {
+    "id": 5844,
+    "cat": "residence"
+  },
+  {
+    "id": 5843,
+    "cat": "residence"
+  },
+  {
+    "id": 5842,
+    "cat": "steel"
+  },
+  {
+    "id": 5841,
+    "cat": "residence"
+  },
+  {
+    "id": 5840,
+    "cat": "residence"
+  },
+  {
+    "id": 5839,
+    "cat": "residence"
+  },
+  {
+    "id": 5838,
+    "cat": "civil"
+  },
+  {
+    "id": 5837,
+    "cat": "residence"
+  },
+  {
+    "id": 5836,
+    "cat": "residence"
+  },
+  {
+    "id": 5835,
+    "cat": "floor"
+  },
+  {
+    "id": 5834,
+    "cat": "floor"
+  },
+  {
+    "id": 5833,
+    "cat": "steel"
+  },
+  {
+    "id": 5832,
+    "cat": "steel"
+  },
+  {
+    "id": 5831,
+    "cat": "commercial"
+  },
+  {
+    "id": 5830,
+    "cat": "steel"
+  },
+  {
+    "id": 5829,
+    "cat": "residence"
+  },
+  {
+    "id": 5828,
+    "cat": "steel"
+  },
+  {
+    "id": 5827,
+    "cat": "commercial"
+  },
+  {
+    "id": 5826,
+    "cat": "residence"
+  },
+  {
+    "id": 5825,
+    "cat": "residence"
+  },
+  {
+    "id": 5824,
+    "cat": "residence"
+  },
+  {
+    "id": 5823,
+    "cat": "commercial"
+  },
+  {
+    "id": 5822,
+    "cat": "steel"
+  },
+  {
+    "id": 5821,
+    "cat": "steel"
+  },
+  {
+    "id": 5820,
+    "cat": "residence"
+  },
+  {
+    "id": 5819,
+    "cat": "steel"
+  },
+  {
+    "id": 5818,
+    "cat": "steel"
+  },
+  {
+    "id": 5817,
+    "cat": "steel"
+  },
+  {
+    "id": 5816,
+    "cat": "residence"
+  },
+  {
+    "id": 5815,
+    "cat": "steel"
+  },
+  {
+    "id": 5814,
+    "cat": "civil"
+  },
+  {
+    "id": 5813,
+    "cat": "civil"
+  },
+  {
+    "id": 5812,
+    "cat": "steel"
+  },
+  {
+    "id": 5811,
+    "cat": "steel"
+  },
+  {
+    "id": 5810,
+    "cat": "residence"
+  },
+  {
+    "id": 5809,
+    "cat": "steel"
+  },
+  {
+    "id": 5808,
+    "cat": "civil"
+  },
+  {
+    "id": 5807,
+    "cat": "civil"
+  },
+  {
+    "id": 5806,
+    "cat": "steel"
+  },
+  {
+    "id": 5805,
+    "cat": "civil"
+  },
+  {
+    "id": 5804,
+    "cat": "civil"
+  },
+  {
+    "id": 5803,
+    "cat": "floor"
+  },
+  {
+    "id": 5802,
+    "cat": "floor"
+  },
+  {
+    "id": 5801,
+    "cat": "residence"
+  },
+  {
+    "id": 5800,
+    "cat": "residence"
+  },
+  {
+    "id": 5799,
+    "cat": "residence"
+  },
+  {
+    "id": 5798,
+    "cat": "civil"
+  },
+  {
+    "id": 5797,
+    "cat": "steel"
+  },
+  {
+    "id": 5796,
+    "cat": "civil"
+  },
+  {
+    "id": 5795,
+    "cat": "steel"
+  },
+  {
+    "id": 5792,
+    "cat": "steel"
+  },
+  {
+    "id": 5791,
+    "cat": "steel"
+  },
+  {
+    "id": 5790,
+    "cat": "civil"
+  },
+  {
+    "id": 5789,
+    "cat": "commercial"
+  },
+  {
+    "id": 5788,
+    "cat": "commercial"
+  },
+  {
+    "id": 5787,
+    "cat": "residence"
+  },
+  {
+    "id": 5786,
+    "cat": "commercial"
+  },
+  {
+    "id": 5785,
+    "cat": "commercial"
+  },
+  {
+    "id": 5784,
+    "cat": "steel"
+  },
+  {
+    "id": 5783,
+    "cat": "commercial"
+  }
+]

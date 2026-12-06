@@ -1,0 +1,6 @@
+[
+  { "key": "career", "label": "현장\n시공 경력", "value": 15, "suffix": "년+", "sort_order": 0 },
+  { "key": "projects", "label": "누적\n시공 현장", "value": 500, "suffix": "곳+", "sort_order": 1 },
+  { "key": "fields", "label": "전문\n시공 분야", "value": 5, "suffix": "개 분야", "sort_order": 2 },
+  { "key": "rehire", "label": "고객\n재의뢰율", "value": 92, "suffix": "%", "sort_order": 3 }
+]

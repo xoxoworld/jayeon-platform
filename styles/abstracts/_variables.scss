@@ -1,0 +1,29 @@
+// ==============================
+// 컬러 - 로고 그린 기준
+// ==============================
+$c-primary: #1d6b34;
+$c-primary-dk: #0f3b20;
+$c-point: #7ac143;
+$c-black: #111;
+$c-text: #333;
+$c-gray: #777;
+$c-gray-lt: #b5b5b5;
+$c-line: #e3e3e3;
+$c-bg: #f5f6f2;
+$c-white: #fff;
+
+// 폰트
+$ff-base: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+$ff-en: 'Montserrat', $ff-base;
+
+// 레이아웃
+$inner: 1400px;
+$header-h: 90px;
+$header-h-m: 64px;
+
+// 브레이크포인트
+$bp-pc: 1280px;
+$bp-tab: 1024px;
+$bp-mo: 768px;
+
+$ease: cubic-bezier(0.25, 0.8, 0.25, 1);

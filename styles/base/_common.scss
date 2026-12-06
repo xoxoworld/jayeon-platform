@@ -1,0 +1,45 @@
+@use '../abstracts' as *;
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+body {
+  font-family: $ff-base;
+  font-size: 16px;
+  color: $c-text;
+  background: $c-white;
+  letter-spacing: -0.02em;
+
+  &.is-lock { overflow: hidden; }
+}
+
+.blind {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.inner {
+  width: 100%;
+  max-width: $inner + 80px;
+  margin: 0 auto;
+  padding: 0 40px;
+
+  @include mo { padding: 0 20px; }
+}
+
+.pc-only { @include mo { display: none !important; } }
+.mo-only { display: none !important; @include mo { display: block !important; } }
+
+// 스크롤 등장 (js에서 is-show 붙임)
+// html.js-reveal: <head> 인라인 스크립트가 JS 사용 가능 + 모션 허용일 때만 붙인다.
+// JS가 꺼져 있거나 prefers-reduced-motion 이면 내용이 처음부터 보인다.
+html.js-reveal [data-reveal] {
+  opacity: 0;
+  transform: translateY(50px);
+  transition: opacity 1s $ease, transform 1s $ease;
+
+  &.is-show { opacity: 1; transform: none; }
+}
