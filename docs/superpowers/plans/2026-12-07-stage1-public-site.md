@@ -18,7 +18,7 @@
 
 - 스택: Next.js(App Router, TypeScript) + Supabase(Postgres · Auth · Storage) + Vercel, 무료 플랜 범위.
 - 공개 저장소. 비밀 키는 환경변수로만, 커밋 금지. `.env.local`은 `.gitignore`.
-- 데모 데이터는 전부 가짜다. 전화 · 메일 · 주소는 데모 값으로 바꾼다: 전화 `000-0000-0000`, 메일 `demo@jayeon-platform.example`, 주소 `경기도 데모시 포트폴리오로 1` (설계자 결정). 원본의 `[redacted-phone]`, `[redacted-email]`, 실제 주소 문자열이 저장소 어디에도 남으면 안 된다.
+- 데모 데이터는 전부 가짜다. 전화 · 메일 · 주소는 데모 값으로 바꾼다: 전화 `000-0000-0000`, 메일 `demo@jayeon-platform.example`, 주소 `경기도 데모시 포트폴리오로 1` (설계자 결정). 원본의 실제 전화번호 · 메일 · 주소 · 대표자명 문자열이 저장소 어디에도 남으면 안 된다(테스트는 해시로만 비교).
 - 공개 페이지 데이터 조회는 쿠키 없는 클라이언트로만 한다(`use cache` 안에서 요청별 쿠키 사용 불가).
 - 스키마 변경은 전부 `supabase/migrations/*.sql` 파일로.
 - 카테고리 slug는 원본과 동일: `steel`(철골 · 판넬) · `residence`(주거 · 인테리어) · `commercial`(상업공간) · `civil`(토목 · 철거) · `floor`(방수 · 바닥).
@@ -229,7 +229,7 @@ jayeon-platform/
   - 메인: 숫자 섹션에 시드 값 `15`, `500`, `5`, `92`가 (reduced-motion에서) 최종값으로 표시
   - 메인: `getSiteStats()`가 빈 배열이면 숫자 섹션이 렌더되지 않음 — 시드를 건드리지 않도록 `StatsCounter`에 `stats=[]`를 주는 단위 렌더 테스트(`tests/unit/StatsCounter.test.tsx`, `@testing-library/react`)로 대체 (Review Focus 1)
   - 오시는 길: 지도 키 없이 빌드한 서버에서 `SITE.address` 텍스트와 "지도 앱에서 길찾기" 링크가 보이고, 콘솔 에러 0건 (Review Focus 5)
-  - 전체 페이지 HTML에 `[redacted-phone]`, `[redacted-email]` 문자열이 없음 (Global Constraints)
+  - 전체 페이지 HTML에 원본의 실제 연락처 문자열이 없음(해시 비교) (Global Constraints)
 - [ ] **Step 2: 테스트 실행 → FAIL**
 - [ ] **Step 3: 페이지 구현** — 원본 마크업을 JSX로 옮기고, 원본에서 TODO로 남은 임시 문구(대표 인사말 · 핵심가치)는 원본 그대로 두되 실제 회사 연락처 · 주소만 `SITE` 값으로 치환
 - [ ] **Step 4: 테스트 실행 → PASS**

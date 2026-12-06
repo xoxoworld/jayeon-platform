@@ -55,3 +55,10 @@ test("viewer opens, navigates with arrows, closes with Escape and restores focus
   await expect(viewer).toBeHidden();
   await expect(first).toBeFocused();
 });
+
+test("thumbnails load through the image optimizer", async ({ page }) => {
+  await page.goto("/portfolio");
+  const img = cards(page).first().locator("img");
+  await img.scrollIntoViewIfNeeded();
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+});

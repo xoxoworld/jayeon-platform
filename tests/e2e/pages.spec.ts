@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { countForbidden } from "./forbidden";
 
 const PAGES: [path: string, title: RegExp][] = [
   ["/", /생각하는 건축/],
@@ -8,8 +9,6 @@ const PAGES: [path: string, title: RegExp][] = [
   ["/guide", /시공안내/],
 ];
 
-// Real company details from the original site must never be served.
-const FORBIDDEN = ["[redacted-phone]", "[redacted-phone]", "[redacted-email]", "[redacted-name]", "[redacted-street]"];
 
 for (const [path, title] of PAGES) {
   test(`${path} renders its title and no real company details`, async ({ page }) => {
@@ -17,8 +16,7 @@ for (const [path, title] of PAGES) {
     expect(res?.status()).toBe(200);
     const heading = path === "/" ? page.locator(".main-visual__tit") : page.locator(".sub-visual__tit");
     await expect(heading).toHaveText(title);
-    const html = await page.content();
-    for (const s of FORBIDDEN) expect(html, `found "${s}" on ${path}`).not.toContain(s);
+    expect(countForbidden(await page.content()), "real company details on the page").toBe(0);
   });
 }
 

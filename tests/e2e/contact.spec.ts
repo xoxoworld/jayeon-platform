@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { countForbidden } from "./forbidden";
 
 const faqs: unknown[] = JSON.parse(readFileSync("supabase/seed/faqs.json", "utf8"));
 
@@ -23,7 +24,8 @@ test("contact form shows the demo notice and is disabled", async ({ page }) => {
   await expect(form).toContainText("000-0000-0000");
   await expect(page.locator("#fType option")).toHaveCount(7); // placeholder + 6 fields
   const html = await page.content();
-  for (const s of ["[redacted-phone]", "[redacted-email]", "[redacted-street]", "web3forms"]) expect(html).not.toContain(s);
+  expect(countForbidden(html), "real company details on the page").toBe(0);
+  expect(html).not.toContain("web3forms");
 });
 
 test("phone input auto-inserts hyphens", async ({ page }) => {
