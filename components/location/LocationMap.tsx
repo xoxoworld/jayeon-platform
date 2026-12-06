@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SITE } from "@/lib/site";
 import { telHref } from "@/components/layout/nav";
+import { loadScript } from "@/lib/loadScript";
 
 type MapType = "naver" | "kakao";
 type Coord = { lat: number; lng: number };
@@ -28,17 +29,6 @@ declare global {
     kakao?: any;
     navermap_authFailure?: () => void;
   }
-}
-
-function loadScript(src: string) {
-  return new Promise<void>((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src;
-    s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error(`map script failed: ${src.split("?")[0]}`));
-    document.head.appendChild(s);
-  });
 }
 
 function savedCoord(): Coord | null {

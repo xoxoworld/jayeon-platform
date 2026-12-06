@@ -58,6 +58,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+        env:
+          # Real-contact strings the site must never serve (repo secret; check is skipped if unset).
+          FORBIDDEN_STRINGS: ${{ secrets.FORBIDDEN_STRINGS }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

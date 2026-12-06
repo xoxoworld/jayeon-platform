@@ -7,6 +7,23 @@ import "swiper/css";
 import { useLenis } from "@/components/motion/MotionProvider";
 import type { Work } from "@/lib/data/types";
 
+/** Keep Tab / Shift+Tab inside an aria-modal dialog. */
+function trapFocus(e: KeyboardEvent, root: HTMLElement) {
+  const focusable = [...root.querySelectorAll<HTMLElement>("button:not([disabled])")];
+  if (focusable.length === 0) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const active = document.activeElement;
+  const inside = root.contains(active);
+  if (e.shiftKey && (!inside || active === first)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (!inside || active === last)) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 /** Full-screen photo viewer over the currently filtered works. */
 export function WorkViewer({ works, index, onClose }: { works: Work[]; index: number; onClose(): void }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -26,22 +43,33 @@ export function WorkViewer({ works, index, onClose }: { works: Work[]; index: nu
       on: { slideChange: (sw) => setActive(sw.activeIndex) },
     });
     const raf = requestAnimationFrame(() => setOpen(true)); // let the fade-in transition run
-    closeRef.current?.focus();
     return () => {
       cancelAnimationFrame(raf);
       swiper.destroy(true, true);
     };
   }, [index]);
 
+  // Focus can only land once the dialog is visible (it starts at visibility:hidden).
+  useEffect(() => {
+    if (open) closeRef.current?.focus();
+  }, [open]);
+
   useEffect(() => {
     lenis?.stop();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.body.classList.add("is-lock"); // also covers reduced motion, where there is no Lenis
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "Tab" && rootRef.current) trapFocus(e, rootRef.current);
+    };
     document.addEventListener("keydown", onKey);
     return () => {
       lenis?.start();
+      document.body.classList.remove("is-lock");
       document.removeEventListener("keydown", onKey);
     };
   }, [lenis, onClose]);
+
+
 
   const current = works[active];
 

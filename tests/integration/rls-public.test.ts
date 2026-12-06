@@ -1,15 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { FIXTURE_PREFIX } from "@/lib/seed/fixtures";
+import { workImagePath, workThumbPath } from "@/lib/seed/mapWorks";
 import { anonClient, serviceClient } from "./helpers";
 
 const admin = serviceClient();
 const anon = anonClient();
-const TAG = `rls-test-${Date.now()}`;
+const TAG = `${FIXTURE_PREFIX}rls-${Date.now()}`;
+// Point fixtures at an image that exists, so a run interrupted before afterAll
+// can't leave a broken card on the live portfolio (cleanupFixtures removes it later).
+const SEED_IMAGE = 5878;
 let publishedWorkId: number;
 let hiddenWorkId: number;
 let hiddenFaqId: number;
 
 beforeAll(async () => {
-  await admin.from("categories").upsert({ slug: "steel", label: "철골 · 판넬", sort_order: 0 });
   const works = await admin
     .from("works")
     .insert([
@@ -21,8 +25,8 @@ beforeAll(async () => {
   publishedWorkId = works.data.find((w) => w.is_published)!.id;
   hiddenWorkId = works.data.find((w) => !w.is_published)!.id;
   const images = await admin.from("work_images").insert([
-    { work_id: publishedWorkId, path: `${TAG}/a.webp`, thumb_path: `${TAG}/a_s.webp` },
-    { work_id: hiddenWorkId, path: `${TAG}/b.webp`, thumb_path: `${TAG}/b_s.webp` },
+    { work_id: publishedWorkId, path: workImagePath(SEED_IMAGE), thumb_path: workThumbPath(SEED_IMAGE) },
+    { work_id: hiddenWorkId, path: workImagePath(SEED_IMAGE), thumb_path: workThumbPath(SEED_IMAGE) },
   ]);
   if (images.error) throw images.error;
   const faq = await admin

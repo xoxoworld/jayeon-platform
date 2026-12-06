@@ -124,11 +124,15 @@ npm run seed                    # 카테고리 · 시공실적 93건 · FAQ · �
 npm run dev
 ```
 
+- 시드는 DB 함수 `reseed_public_content` 한 번으로 **한 트랜잭션** 안에서 교체합니다. 중간에 실패하면 롤백되어 공개 사이트가 빈 목록을 보지 않습니다. 중단된 테스트가 남긴 `__test__` 행도 함께 정리합니다.
+- 공개 페이지는 `cacheLife("max")`로 캐시되므로, **배포된 사이트에 재시드 결과를 반영하려면 다시 배포**해야 합니다(관리자 수정 시 `updateTag`로 즉시 갱신하는 것은 3단계).
+- 통합 테스트는 시드 행을 건드리지 않고, 직접 만든 `__test__` 행만 쓰고 지웁니다. 그래도 공개 데모와 같은 DB를 쓰므로, 여력이 되면 개발용 Supabase 프로젝트를 따로 두는 것이 안전합니다.
+
 | 명령 | 내용 |
 | --- | --- |
 | `npm run test:unit` | 컴포넌트 · 유틸 단위 테스트 |
 | `npm run test:int` | RLS · 데이터 계층 통합 테스트 (`.env.local`의 DB 사용) |
-| `npm run build && npm run test:e2e` | 8개 페이지 E2E (포트 3100) |
+| `npm run build && npm run test:e2e` | 8개 페이지 E2E (포트 3100). `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
 
 지도 키(`NEXT_PUBLIC_NAVER_MAP_KEY`, `NEXT_PUBLIC_KAKAO_MAP_KEY`)는 선택입니다. 없으면 주소와 "지도 앱에서 길찾기" 링크가 대신 보입니다.
 
