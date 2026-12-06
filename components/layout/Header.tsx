@@ -1,0 +1,160 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SITE } from "@/lib/site";
+import { useLenis, useScrollY } from "@/components/motion/MotionProvider";
+import { NAV, telHref } from "./nav";
+
+export function Header() {
+  const lenis = useLenis();
+  const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [dropdown, setDropdown] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openDep1, setOpenDep1] = useState<number | null>(null);
+  const lastY = useRef(0);
+  const menuOpenRef = useRef(false);
+  const gnbRef = useRef<HTMLElement>(null);
+
+  const onScroll = useCallback((y: number) => {
+    setScrolled(y > 50);
+    if (!menuOpenRef.current) setHidden(y > lastY.current && y > 300);
+    lastY.current = y;
+  }, []);
+  useScrollY(onScroll);
+
+  const toggleMenu = useCallback(
+    (open: boolean) => {
+      menuOpenRef.current = open;
+      setMenuOpen(open);
+      document.body.classList.toggle("is-lock", open);
+      if (open) lenis?.stop();
+      else lenis?.start();
+    },
+    [lenis],
+  );
+
+  // Close on Escape and when the viewport becomes desktop.
+  // (Route changes close it via the mobile links' onClick.)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && menuOpenRef.current) toggleMenu(false);
+    };
+    const mq = window.matchMedia("(min-width: 1025px)");
+    const onMq = (e: MediaQueryListEvent) => e.matches && toggleMenu(false);
+    window.addEventListener("keydown", onKey);
+    mq.addEventListener("change", onMq);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      mq.removeEventListener("change", onMq);
+    };
+  }, [toggleMenu]);
+
+  const cls = [
+    "header",
+    scrolled && "is-scroll",
+    hidden && "is-hide",
+    dropdown && "is-open",
+    menuOpen && "is-white",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <>
+      <header className={cls} id="header" onMouseLeave={() => setDropdown(false)}>
+        <div className="header__inner">
+          <h1 className="header__logo">
+            <Link href="/">
+              <img src="/images/common/logo-white.png" alt={SITE.name} className="logo-white" />
+              <img src="/images/common/logo.png" alt="" className="logo-color" aria-hidden="true" />
+            </Link>
+          </h1>
+
+          <nav
+            className="gnb"
+            aria-label="주메뉴"
+            ref={gnbRef}
+            onMouseEnter={() => setDropdown(true)}
+            onFocus={() => setDropdown(true)}
+            onBlur={(e) => {
+              if (!gnbRef.current?.contains(e.relatedTarget as Node)) setDropdown(false);
+            }}
+          >
+            <ul className="gnb__list">
+              {NAV.map((item) => (
+                <li className="gnb__item" key={item.href}>
+                  <Link href={item.href} className="gnb__link">
+                    {item.label}
+                  </Link>
+                  <ul className="gnb__sub">
+                    {item.children.map((c) => (
+                      <li key={c.href}>
+                        <Link href={c.href}>{c.label}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="header__util">
+            <a href={telHref(SITE.phone)} className="header__tel">
+              <span className="blind">대표전화</span>
+              {SITE.phone}
+            </a>
+            <button
+              type="button"
+              className={`btn-menu${menuOpen ? " is-active" : ""}`}
+              aria-label={menuOpen ? "전체메뉴 닫기" : "전체메뉴 열기"}
+              aria-expanded={menuOpen}
+              aria-controls="mMenu"
+              onClick={() => toggleMenu(!menuOpen)}
+            >
+              <span></span>
+              <span></span>
+              <span></span>
+            </button>
+          </div>
+        </div>
+        <div className="header__bg"></div>
+      </header>
+
+      <div className={`m-menu${menuOpen ? " is-open" : ""}`} id="mMenu" aria-hidden={!menuOpen}>
+        <nav className="m-menu__nav" aria-label="모바일 메뉴">
+          <ul>
+            {NAV.map((item, i) => (
+              <li key={item.href}>
+                <button
+                  type="button"
+                  className={`m-menu__dep1${openDep1 === i ? " is-active" : ""}`}
+                  aria-expanded={openDep1 === i}
+                  onClick={() => setOpenDep1(openDep1 === i ? null : i)}
+                >
+                  {item.label}
+                </button>
+                <ul className="m-menu__dep2" style={{ display: openDep1 === i ? "block" : "none" }}>
+                  {item.children.map((c) => (
+                    <li key={c.href}>
+                      <Link href={c.href} onClick={() => toggleMenu(false)}>
+                        {c.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="m-menu__info">
+          <a href={telHref(SITE.phone)} className="m-menu__call">
+            {SITE.phone} 전화상담
+          </a>
+          <p>{SITE.address}</p>
+        </div>
+      </div>
+    </>
+  );
+}

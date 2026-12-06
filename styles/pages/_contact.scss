@@ -1,0 +1,284 @@
+@use '../abstracts' as *;
+
+.contact {
+  .inner {
+    display: flex;
+    gap: 100px;
+  }
+
+  &__side { flex: 0 0 380px; }
+
+  &__tel {
+    display: block;
+    padding: 30px 0;
+    border-top: 2px solid $c-black;
+    border-bottom: 1px solid $c-line;
+    font-family: $ff-en;
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: 0;
+    color: $c-primary;
+
+    span {
+      display: block;
+      margin-bottom: 6px;
+      font-family: $ff-base;
+      font-size: 15px;
+      font-weight: 600;
+      color: $c-gray;
+    }
+  }
+
+  &__info {
+    > div { display: flex; gap: 20px; padding: 20px 0; border-bottom: 1px solid $c-line; }
+    dt { flex: 0 0 70px; font-family: $ff-en; font-size: 14px; font-weight: 600; color: $c-black; }
+    dd { font-size: 15px; color: $c-gray; }
+  }
+
+  &__form {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px 20px;
+    align-content: start;
+    transition-delay: 0.15s;
+
+    .btn { grid-column: 1 / -1; justify-self: start; min-width: 220px; }
+  }
+
+  @include tab {
+    .inner { flex-direction: column; gap: 60px; }
+    &__side { flex: none; }
+  }
+  @include mo {
+    &__tel { padding: 20px 0; font-size: 30px; span { font-size: 13px; } }
+    &__info dd { font-size: 14px; }
+    &__form {
+      grid-template-columns: 1fr;
+      gap: 20px;
+      .btn { justify-self: stretch; }
+    }
+  }
+}
+
+// ===== 폼 공통 =====
+.form-row {
+  &--full { grid-column: 1 / -1; }
+
+  > label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: $c-black;
+
+    i { font-style: normal; color: $c-primary; }
+  }
+
+  input[type='text'],
+  input[type='tel'],
+  select,
+  textarea {
+    width: 100%;
+    height: 56px;
+    padding: 0 18px;
+    font-size: 16px;
+    border: 1px solid $c-line;
+    background: $c-white;
+    border-radius: 0;
+    appearance: none;
+    transition: border-color 0.3s;
+
+    &::placeholder { color: $c-gray-lt; }
+    &:focus { outline: none; border-color: $c-primary; }
+    &.is-error { border-color: #d63c3c; }
+  }
+
+  select {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23777' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 18px center / 12px;
+  }
+
+  textarea { height: auto; padding: 16px 18px; line-height: 1.6; resize: vertical; }
+
+  @include mo {
+    input[type='text'], input[type='tel'], select { height: 50px; font-size: 15px; }
+    textarea { font-size: 15px; }
+  }
+}
+
+.form-agree {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  input { width: 20px; height: 20px; accent-color: $c-primary; flex: none; }
+  label { margin: 0 !important; font-weight: 400 !important; font-size: 14px !important; color: $c-gray !important; }
+}
+
+.form-notice {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: $c-gray;
+}
+
+// 스팸봇 함정 필드 - 반드시 display:none
+.form-hp { display: none !important; }
+
+// 데모 안내 / 접수 준비 중
+.form-demo {
+  grid-column: 1 / -1;
+  padding: 14px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #8a5a00;
+  background: #fff6e0;
+  border-left: 3px solid #e0a100;
+}
+.form-submit {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  &__note { font-size: 14px; color: $c-gray; a { color: $c-primary; font-weight: 600; text-decoration: underline; } }
+}
+.faq__empty { padding: 80px 0; text-align: center; color: $c-gray; }
+
+// 전송 결과 메시지
+.form-result {
+  grid-column: 1 / -1;
+  padding: 18px 20px;
+  font-size: 15px;
+  line-height: 1.6;
+  border-left: 3px solid $c-primary;
+  background: $c-bg;
+  color: $c-black;
+
+  &[hidden] { display: none; }
+  &.is-error { border-left-color: #d63c3c; background: #fdf3f3; }
+  a { text-decoration: underline; }
+}
+
+// 전송 중 버튼
+.contact__form .btn.is-loading {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+// ==============================
+// 자주 묻는 질문
+// ==============================
+.faq {
+  &__list {
+    max-width: 960px;
+    margin: 0 auto;
+    border-top: 2px solid $c-black;
+  }
+
+  &__item {
+    border-bottom: 1px solid $c-line;
+
+    summary, .faq__q {
+      position: relative;
+      width: 100%;
+      text-align: left;
+      background: none;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 28px 60px 28px 10px;
+      font-size: 19px;
+      font-weight: 600;
+      color: $c-black;
+      cursor: pointer;
+      list-style: none;
+      transition: color 0.2s;
+
+      &::-webkit-details-marker { display: none; }
+
+      // Q 표시
+      &::before {
+        content: 'Q';
+        flex: none;
+        font-family: $ff-en;
+        font-size: 22px;
+        font-weight: 700;
+        color: $c-primary;
+      }
+
+      // + / - 아이콘
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%; right: 14px;
+        width: 16px; height: 16px;
+        margin-top: -8px;
+        background:
+          linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+          linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+        transition: transform 0.3s $ease;
+      }
+
+      &:hover { color: $c-primary; }
+      &:focus-visible { outline: 2px solid $c-primary; outline-offset: -2px; }
+    }
+
+    h4 { margin: 0; font: inherit; }
+    &[open] summary, &.is-open .faq__q { color: $c-primary; }
+    &[open] summary::after, &.is-open .faq__q::after { transform: rotate(45deg); }
+  }
+
+  &__answer {
+    position: relative;
+    padding: 26px 30px 30px 52px;
+    background: $c-bg;
+
+    &::before {
+      content: 'A';
+      position: absolute;
+      top: 24px; left: 22px;
+      font-family: $ff-en;
+      font-size: 20px;
+      font-weight: 700;
+      color: $c-gray-lt;
+    }
+
+    p {
+      font-size: 16px;
+      line-height: 1.8;
+      color: $c-text;
+      word-break: keep-all;
+    }
+    a { color: $c-primary; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  }
+
+  &__more {
+    max-width: 960px;
+    margin: 60px auto 0;
+    text-align: center;
+
+    p { font-size: 17px; color: $c-gray; }
+    div { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+  }
+
+  @include mo {
+    &__item summary, &__item .faq__q {
+      gap: 12px;
+      padding: 20px 40px 20px 4px;
+      font-size: 16px;
+      &::before { font-size: 18px; }
+      &::after { right: 6px; width: 13px; height: 13px; margin-top: -6px; }
+    }
+    &__answer {
+      padding: 20px 18px 22px 40px;
+      &::before { top: 19px; left: 14px; font-size: 17px; }
+      p { font-size: 14px; }
+    }
+    &__more {
+      margin-top: 40px;
+      div { flex-direction: column; .btn { width: 100%; } }
+    }
+  }
+}

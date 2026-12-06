@@ -1,0 +1,328 @@
+@use '../abstracts' as *;
+
+// ==============================
+// 오시는 길 (네이버 / 카카오 지도 선택)
+// ==============================
+.loc-map {
+  padding: 140px 0;
+  background: $c-bg;
+
+  &__wrap {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    min-height: 560px;
+    background: $c-white;
+    box-shadow: 0 20px 50px rgba(15, 59, 32, 0.08);
+  }
+
+  // ----- 좌측 정보 -----
+  &__info {
+    display: flex;
+    flex-direction: column;
+    padding: 56px 48px;
+    background: $c-primary-dk;
+    color: $c-white;
+  }
+
+  &__name {
+    font-size: 32px;
+    font-weight: 700;
+  }
+
+  &__en {
+    margin-top: 6px;
+    font-family: $ff-en;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    color: $c-point;
+  }
+
+  &__list {
+    margin-top: 40px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+
+    > div {
+      padding: 22px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    dt {
+      font-size: 14px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.55);
+    }
+    dd {
+      margin-top: 8px;
+      font-size: 17px;
+      line-height: 1.6;
+      word-break: keep-all;
+    }
+    a:hover { color: $c-point; }
+  }
+
+  &__nowrap { white-space: nowrap; }
+
+  &__copy {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 10px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 20px;
+    vertical-align: 2px;
+    transition: background 0.3s, color 0.3s;
+
+    &:hover { background: $c-white; color: $c-primary-dk; }
+  }
+
+  &__links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 40px;
+  }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 54px;
+    padding: 0 20px;
+    font-size: 15px;
+    font-weight: 600;
+    transition: filter 0.3s;
+
+    &::after {
+      content: '';
+      width: 8px; height: 8px;
+      border-top: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      transform: rotate(45deg);
+    }
+    &:hover { filter: brightness(0.92); }
+
+    &--naver { background: #03c75a; color: $c-white; }
+    &--kakao { background: #fee500; color: #191919; }
+  }
+
+  // ----- 우측 지도 -----
+  &__view {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__tab {
+    display: flex;
+    border-bottom: 1px solid $c-line;
+
+    button {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 64px;
+      font-size: 16px;
+      font-weight: 600;
+      color: $c-gray;
+      transition: color 0.3s;
+
+      &::after {
+        content: '';
+        position: absolute;
+        left: 0; right: 0; bottom: -1px;
+        height: 3px;
+        background: $c-primary;
+        transform: scaleX(0);
+        transition: transform 0.4s $ease;
+      }
+
+      &.is-active { color: $c-black; }
+      &.is-active::after { transform: scaleX(1); }
+      &:focus-visible { outline: 2px solid $c-primary; outline-offset: -2px; }
+    }
+
+    // 지도사 로고 대신 컬러 아이콘
+    .ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px; height: 22px;
+      font-family: $ff-en;
+      font-size: 12px;
+      font-style: normal;
+      font-weight: 800;
+      border-radius: 5px;
+
+      &--naver { background: #03c75a; color: $c-white; &::before { content: 'N'; } }
+      &--kakao { background: #fee500; color: #191919; &::before { content: 'K'; } }
+    }
+  }
+
+  &__panels {
+    position: relative;
+    flex: 1;
+    min-height: 496px;
+    background: #eef0ea;
+  }
+
+  // 두 지도 모두 크기를 유지시켜야 탭 전환 시 깨지지 않음 → display 대신 visibility
+  &__panel {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.4s, visibility 0.4s;
+
+    &.is-active { visibility: visible; opacity: 1; }
+  }
+
+  // 실제 지도가 그려지는 곳 (네이버가 style 을 덮어써도 크기 유지)
+  &__canvas {
+    width: 100%;
+    height: 100%;
+
+    // reset 의 img max-width 가 지도 타일을 찌그러뜨리지 않게
+    img { max-width: none; }
+  }
+
+  // 로딩 스피너
+  &.is-loading &__panels::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 36px; height: 36px;
+    margin: -18px 0 0 -18px;
+    border: 3px solid $c-line;
+    border-top-color: $c-primary;
+    border-radius: 50%;
+    animation: loc-spin 0.8s linear infinite;
+    z-index: 2;
+  }
+
+  &__fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    background: #eef0ea;
+    text-align: center;
+
+    &[hidden] { display: none; }
+    p { font-size: 16px; line-height: 1.6; color: $c-gray; }
+  }
+
+  // ----- 반응형 -----
+  @include pc {
+    &__wrap { grid-template-columns: 360px 1fr; }
+    &__info { padding: 48px 36px; }
+  }
+
+  @include tab {
+    padding: 100px 0;
+
+    &__wrap { grid-template-columns: 1fr; }
+    &__view { order: -1; } // 태블릿 이하 : 지도 먼저
+    &__panels { min-height: 420px; }
+    &__links { flex-direction: row; margin-top: 30px; padding-top: 0; }
+    &__link { flex: 1; }
+  }
+
+  @include mo {
+    padding: 70px 0;
+
+    &__wrap { box-shadow: none; }
+    &__tab button { height: 52px; font-size: 15px; }
+    &__panels { min-height: 320px; }
+    &__info { padding: 32px 20px; }
+    &__name { font-size: 24px; }
+    &__list {
+      margin-top: 24px;
+      > div { padding: 16px 0; }
+      dt { font-size: 13px; }
+      dd { margin-top: 4px; font-size: 15px; }
+    }
+    &__links { flex-direction: column; }
+    &__link { flex: none; height: 48px; font-size: 14px; } // 세로 배치에서 flex:1 이면 높이가 0 으로 눌림
+  }
+}
+
+// 메인 : 바로 위 문의 배너 + 푸터에 전화·메일이 있으므로 위치 정보만
+.page-main .loc-map {
+  .loc-map__row--contact { display: none; }
+  .loc-map__wrap { min-height: 480px; }
+  .loc-map__panels { min-height: 416px; }
+
+  @include tab { .loc-map__panels { min-height: 420px; } }
+  @include mo { .loc-map__panels { min-height: 320px; } }
+}
+
+@keyframes loc-spin {
+  to { transform: rotate(360deg); }
+}
+
+// ----- 지도 위 핀 (네이버 Marker / 카카오 CustomOverlay 공통) -----
+// 좌표 = 점 중심이 되도록 이동
+.loc-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, calc(-100% + 9px));
+  pointer-events: none;
+
+  &__label {
+    position: relative;
+    padding: 9px 16px;
+    font-family: $ff-base;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: $c-white;
+    background: $c-primary;
+    border-radius: 4px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%; bottom: -6px;
+      margin-left: -6px;
+      border: 6px solid transparent;
+      border-bottom: 0;
+      border-top-color: $c-primary;
+    }
+  }
+
+  &__dot {
+    position: relative;
+    width: 18px; height: 18px;
+    margin-top: 10px;
+    background: $c-primary;
+    border: 3px solid $c-white;
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      background: rgba(29, 107, 52, 0.45);
+      animation: loc-pulse 1.8s ease-out infinite;
+      z-index: -1;
+    }
+  }
+}
+
+@keyframes loc-pulse {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(3.2); opacity: 0; }
+}
