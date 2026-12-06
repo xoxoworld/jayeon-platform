@@ -25,6 +25,7 @@ export default defineConfig({
           environment: "node",
           include: ["tests/integration/**/*.test.ts"],
           setupFiles: ["tests/integration/setup-env.ts"],
+          globalSetup: ["tests/integration/global-setup.ts"],
           fileParallelism: false,
         },
       },

@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { Category, Work } from "@/lib/data/types";
 import { WorkViewer } from "./WorkViewer";
 
@@ -17,7 +17,6 @@ export function PortfolioList({
   categories: Category[];
   initialCategory: string | "all";
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const [category, setCategory] = useState(initialCategory);
   const [shown, setShown] = useState(PER_PAGE);
@@ -30,7 +29,9 @@ export function PortfolioList({
   const select = (slug: string) => {
     setCategory(slug);
     setShown(PER_PAGE);
-    router.replace(slug === "all" ? pathname : `${pathname}?cat=${slug}`, { scroll: false });
+    // URL-only update: Next syncs history.replaceState with its router, so no server
+    // round-trip and no remount (which would drop keyboard focus and "더보기" state).
+    window.history.replaceState(null, "", slug === "all" ? pathname : `${pathname}?cat=${slug}`);
   };
 
   const closeViewer = useCallback(() => {
@@ -39,18 +40,37 @@ export function PortfolioList({
   }, []);
 
   const tabs: Category[] = [{ slug: "all", label: "전체" }, ...categories];
+  const tabId = (slug: string) => `work-tab-${slug}`;
+
+  // ARIA tabs keyboard pattern: arrows move + select, Home/End jump.
+  const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const i = tabs.findIndex((t) => t.slug === category);
+    const next =
+      e.key === "ArrowRight" ? (i + 1) % tabs.length
+      : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length
+      : e.key === "Home" ? 0
+      : e.key === "End" ? tabs.length - 1
+      : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    select(tabs[next].slug);
+    document.getElementById(tabId(tabs[next].slug))?.focus();
+  };
 
   return (
     <section className="work sub-con">
       <div className="inner">
-        <div className="work__filter" role="tablist" aria-label="공사 분야">
+        <div className="work__filter" role="tablist" aria-label="공사 분야" onKeyDown={onTabKey}>
           {tabs.map((tab) => (
             <button
               key={tab.slug}
               type="button"
               role="tab"
+              id={tabId(tab.slug)}
               className={category === tab.slug ? "is-active" : undefined}
               aria-selected={category === tab.slug}
+              aria-controls="work-panel"
+              tabIndex={category === tab.slug ? 0 : -1}
               onClick={() => select(tab.slug)}
             >
               {tab.label}
@@ -58,6 +78,7 @@ export function PortfolioList({
           ))}
         </div>
 
+        <div id="work-panel" role="tabpanel" aria-labelledby={tabId(category)}>
         <p className="work__count">
           총 <strong>{filtered.length}</strong>건
         </p>
@@ -97,6 +118,7 @@ export function PortfolioList({
             </button>
           </div>
         )}
+        </div>
       </div>
 
       {viewerIndex !== null && <WorkViewer works={filtered} index={viewerIndex} onClose={closeViewer} />}

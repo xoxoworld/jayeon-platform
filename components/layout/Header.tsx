@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SITE } from "@/lib/site";
 import { useLenis, useScrollY } from "@/components/motion/MotionProvider";
@@ -24,19 +25,34 @@ export function Header() {
   }, []);
   useScrollY(onScroll);
 
-  const toggleMenu = useCallback(
-    (open: boolean) => {
-      menuOpenRef.current = open;
-      setMenuOpen(open);
-      document.body.classList.toggle("is-lock", open);
-      if (open) lenis?.stop();
-      else lenis?.start();
-    },
-    [lenis],
-  );
+  const toggleMenu = useCallback((open: boolean) => {
+    menuOpenRef.current = open;
+    setMenuOpen(open);
+  }, []);
+
+  // Any route change closes the menu — including browser back/forward,
+  // which never passes through the menu links' onClick.
+  const pathname = usePathname();
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+    setOpenDep1(null);
+  }
+
+  // Scroll lock follows the menu state.
+  useEffect(() => {
+    menuOpenRef.current = menuOpen;
+    if (!menuOpen) {
+      document.body.classList.remove("is-lock");
+      lenis?.start();
+      return;
+    }
+    document.body.classList.add("is-lock");
+    lenis?.stop();
+  }, [menuOpen, lenis]);
 
   // Close on Escape and when the viewport becomes desktop.
-  // (Route changes close it via the mobile links' onClick.)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && menuOpenRef.current) toggleMenu(false);
