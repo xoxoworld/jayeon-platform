@@ -71,3 +71,20 @@ test.describe("content stays visible without motion", () => {
     });
   });
 });
+
+test.describe("mobile menu and history", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test("browser back closes an open menu", async ({ page }) => {
+    await page.goto("/company");
+    await page.getByRole("button", { name: "전체메뉴 열기" }).click();
+    await page.locator("#mMenu").getByRole("button", { name: "사업분야" }).click();
+    await page.locator('#mMenu .m-menu__dep2 a[href^="/business"]').first().click();
+    await expect(page).toHaveURL(/\/business/);
+    await page.getByRole("button", { name: "전체메뉴 열기" }).click();
+    await expect(page.locator("body")).toHaveClass(/is-lock/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/company$/);
+    await expect(page.locator("body")).not.toHaveClass(/is-lock/);
+    await expect(page.locator("#mMenu")).toHaveAttribute("aria-hidden", "true");
+  });
+});
