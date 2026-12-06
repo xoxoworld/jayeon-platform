@@ -1,7 +1,8 @@
 /**
  * Seeds demo content from supabase/seed/*.json and uploads portfolio images
  * from public/images/portfolio to the `portfolio` bucket. Idempotent: rows with
- * is_seed=true are replaced; categories and site_stats are upserted; images
+ * is_seed=true are replaced in one transaction (reseed_public_content), leftover
+ * test fixtures are removed; categories and site_stats are upserted; images
  * that already exist in storage are skipped.
  *
  * Usage: npm run seed   (needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY)
@@ -10,6 +11,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { mapWorks, type LegacyWork } from "../lib/seed/mapWorks";
+import { cleanupFixtures } from "../lib/seed/fixtures";
 
 const SEED_DIR = path.join(process.cwd(), "supabase/seed");
 const IMAGE_DIR = path.join(process.cwd(), "public/images/portfolio");
@@ -22,34 +24,20 @@ function check<T>(result: { data: T; error: { message: string } | null }, what: 
   return result.data;
 }
 
-export async function seedDatabase(client: SupabaseClient) {
+export async function seedDatabase(client: SupabaseClient, input: { works?: LegacyWork[] } = {}) {
   const categories = readJson<{ slug: string; label: string; sort_order: number }[]>("categories.json");
   check(await client.from("categories").upsert(categories), "upsert categories");
 
   check(await client.from("site_stats").upsert(readJson<Record<string, unknown>[]>("stats.json")), "upsert site_stats");
 
-  const { rows, images } = mapWorks(readJson<LegacyWork[]>("works.json"), categories.map((c) => c.slug));
-  check(await client.from("works").delete().eq("is_seed", true), "clear seed works");
-  const inserted = check(
-    await client.from("works").insert(rows).select("id, legacy_id"),
-    "insert works",
-  ) as { id: number; legacy_id: number }[];
-  const idByLegacy = new Map(inserted.map((w) => [w.legacy_id, w.id]));
-  check(
-    await client.from("work_images").insert(
-      images.map(({ legacy_id, ...img }) => ({ ...img, work_id: idByLegacy.get(legacy_id)! })),
-    ),
-    "insert work_images",
-  );
-
+  const { rows, images } = mapWorks(input.works ?? readJson<LegacyWork[]>("works.json"), categories.map((c) => c.slug));
   const faqs = readJson<{ question: string; answer: string }[]>("faqs.json");
-  check(await client.from("faqs").delete().eq("is_seed", true), "clear seed faqs");
+  // One transaction (see migration 20261208000001): a failure rolls back, the site never sees zero works.
   check(
-    await client
-      .from("faqs")
-      .insert(faqs.map((f, i) => ({ ...f, sort_order: i, is_published: true, is_seed: true }))),
-    "insert faqs",
+    await client.rpc("reseed_public_content", { p_works: rows, p_images: images, p_faqs: faqs }),
+    "reseed works, images and faqs",
   );
+  await cleanupFixtures(client);
 
   return { categories: categories.length, works: rows.length, faqs: faqs.length };
 }
