@@ -1,35 +1,42 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
-import { fetchCategories, fetchFaqs, fetchSiteStats, fetchWorks } from "./queries";
+import { fetchCategories, fetchFaqs, fetchSiteStats, fetchWorks, type Fetched } from "./queries";
 import { TAGS } from "./types";
 
 export type { Category, Faq, SiteStat, Work } from "./types";
 export { TAGS } from "./types";
 
+/**
+ * Real data is cached until an admin mutation calls updateTag ("max").
+ * A failed fetch still renders (empty sections) but is cached only for
+ * minutes, so a Supabase hiccup during a build or cold start heals itself.
+ */
+function keep<T>({ data, ok }: Fetched<T>): T[] {
+  if (ok) cacheLife("max");
+  else cacheLife("minutes");
+  return data;
+}
+
 export async function getCategories() {
   "use cache";
-  cacheLife("max");
   cacheTag(TAGS.categories);
-  return fetchCategories(createPublicClient());
+  return keep(await fetchCategories(createPublicClient()));
 }
 
 export async function getWorks() {
   "use cache";
-  cacheLife("max");
   cacheTag(TAGS.works);
-  return fetchWorks(createPublicClient());
+  return keep(await fetchWorks(createPublicClient()));
 }
 
 export async function getFaqs() {
   "use cache";
-  cacheLife("max");
   cacheTag(TAGS.faqs);
-  return fetchFaqs(createPublicClient());
+  return keep(await fetchFaqs(createPublicClient()));
 }
 
 export async function getSiteStats() {
   "use cache";
-  cacheLife("max");
   cacheTag(TAGS.siteStats);
-  return fetchSiteStats(createPublicClient());
+  return keep(await fetchSiteStats(createPublicClient()));
 }
