@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { countForbidden } from "./forbidden";
+import { FORBIDDEN, findForbidden } from "./forbidden";
 
 const PAGES: [path: string, title: RegExp][] = [
   ["/", /생각하는 건축/],
@@ -16,7 +16,8 @@ for (const [path, title] of PAGES) {
     expect(res?.status()).toBe(200);
     const heading = path === "/" ? page.locator(".main-visual__tit") : page.locator(".sub-visual__tit");
     await expect(heading).toHaveText(title);
-    expect(countForbidden(await page.content()), "real company details on the page").toBe(0);
+    test.skip(FORBIDDEN.length === 0, "FORBIDDEN_STRINGS not set: real-contact check skipped");
+    expect(findForbidden(await page.content(), FORBIDDEN), "real company details on the page").toEqual([]);
   });
 }
 
