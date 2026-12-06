@@ -71,7 +71,7 @@ describe("anon (public visitor) access", () => {
     expect(stats.error).toBeNull();
   });
 
-  it.each([
+  it.each<[string, Record<string, unknown>]>([
     ["works", { category_slug: "steel", title: `${TAG}-anon` }],
     ["faqs", { question: `${TAG}-anon`, answer: "x" }],
     ["site_stats", { key: `${TAG}`, label: "x", value: 1 }],
