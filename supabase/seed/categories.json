@@ -1,0 +1,27 @@
+[
+  {
+    "slug": "steel",
+    "label": "철골 · 판넬",
+    "sort_order": 0
+  },
+  {
+    "slug": "residence",
+    "label": "주거 · 인테리어",
+    "sort_order": 1
+  },
+  {
+    "slug": "commercial",
+    "label": "상업공간",
+    "sort_order": 2
+  },
+  {
+    "slug": "civil",
+    "label": "토목 · 철거",
+    "sort_order": 3
+  },
+  {
+    "slug": "floor",
+    "label": "방수 · 바닥",
+    "sort_order": 4
+  }
+]
