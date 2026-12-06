@@ -2,27 +2,33 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { fetchCategories, fetchFaqs, fetchSiteStats, fetchWorks } from "@/lib/data/queries";
 import { createPublicClient } from "@/lib/supabase/public";
+import { FIXTURE_PREFIX } from "@/lib/seed/fixtures";
 import { serviceClient } from "./helpers";
 
 const SEED_WORKS = 93;
 const admin = serviceClient();
 let hiddenId: number;
 
+// Never mutate seed rows: this DB also serves the deployed demo. Use an own unpublished fixture.
 beforeAll(async () => {
-  const { data } = await admin.from("works").select("id").eq("is_seed", true).order("sort_order").limit(1).single();
-  hiddenId = data!.id;
-  await admin.from("works").update({ is_published: false }).eq("id", hiddenId);
+  const { data, error } = await admin
+    .from("works")
+    .insert({ category_slug: "steel", title: `${FIXTURE_PREFIX}data-hidden`, is_published: false, sort_order: -1 })
+    .select("id")
+    .single();
+  if (error) throw error;
+  hiddenId = data.id;
 });
 
 afterAll(async () => {
-  await admin.from("works").update({ is_published: true }).eq("id", hiddenId);
+  await admin.from("works").delete().eq("id", hiddenId);
 });
 
 describe("public data queries", () => {
   it("returns published seed works only, in sort order", async () => {
     const { data: works, ok } = await fetchWorks(createPublicClient());
     expect(ok).toBe(true);
-    expect(works).toHaveLength(SEED_WORKS - 1);
+    expect(works).toHaveLength(SEED_WORKS);
     expect(works.some((w) => w.id === hiddenId)).toBe(false);
   });
 
