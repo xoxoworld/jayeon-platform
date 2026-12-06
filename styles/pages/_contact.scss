@@ -124,6 +124,28 @@
 // 스팸봇 함정 필드 - 반드시 display:none
 .form-hp { display: none !important; }
 
+// 데모 안내 / 접수 준비 중
+.form-demo {
+  grid-column: 1 / -1;
+  padding: 14px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #8a5a00;
+  background: #fff6e0;
+  border-left: 3px solid #e0a100;
+}
+.form-submit {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  &__note { font-size: 14px; color: $c-gray; a { color: $c-primary; font-weight: 600; text-decoration: underline; } }
+}
+.faq__empty { padding: 80px 0; text-align: center; color: $c-gray; }
+
 // 전송 결과 메시지
 .form-result {
   grid-column: 1 / -1;
@@ -158,8 +180,11 @@
   &__item {
     border-bottom: 1px solid $c-line;
 
-    summary {
+    summary, .faq__q {
       position: relative;
+      width: 100%;
+      text-align: left;
+      background: none;
       display: flex;
       align-items: center;
       gap: 20px;
@@ -200,8 +225,9 @@
       &:focus-visible { outline: 2px solid $c-primary; outline-offset: -2px; }
     }
 
-    &[open] summary { color: $c-primary; }
-    &[open] summary::after { transform: rotate(45deg); }
+    h4 { margin: 0; font: inherit; }
+    &[open] summary, &.is-open .faq__q { color: $c-primary; }
+    &[open] summary::after, &.is-open .faq__q::after { transform: rotate(45deg); }
   }
 
   &__answer {
@@ -238,7 +264,7 @@
   }
 
   @include mo {
-    &__item summary {
+    &__item summary, &__item .faq__q {
       gap: 12px;
       padding: 20px 40px 20px 4px;
       font-size: 16px;

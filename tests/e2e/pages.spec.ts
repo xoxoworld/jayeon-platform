@@ -32,8 +32,7 @@ test.describe("main stats", () => {
 
 test("location falls back to address and map links without map keys", async ({ page }) => {
   const errors: string[] = [];
-  // Resource 404s (prefetch of routes built in later tasks) are not script errors.
-  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/company/location");
   const section = page.locator(".loc-map");
