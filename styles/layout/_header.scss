@@ -1,0 +1,239 @@
+@use '../abstracts' as *;
+
+.header {
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 100;
+  width: 100%;
+  color: $c-white;
+  transition: color 0.3s, background 0.3s, transform 0.4s $ease;
+
+  &__inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: $header-h;
+    padding: 0 50px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    transition: border-color 0.3s;
+  }
+
+  &__logo {
+    a { display: block; }
+    img { width: 160px; }
+    .logo-color { display: none; }
+  }
+
+  &__util { display: flex; align-items: center; gap: 24px; }
+
+  &__tel {
+    font-family: $ff-en;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0;
+
+    &::before {
+      content: 'TEL';
+      margin-right: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.6;
+    }
+  }
+
+  // 드롭다운 배경
+  &__bg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 0;
+    background: $c-white;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+    transition: height 0.35s $ease;
+  }
+
+  // 스크롤 / 호버 / 서브(흰배경) 상태
+  &.is-scroll,
+  &.is-open,
+  &.is-white {
+    color: $c-black;
+    background: $c-white;
+    .header__inner { border-color: $c-line; }
+    .logo-white { display: none; }
+    .logo-color { display: block; }
+  }
+  &.is-open .header__bg { height: 330px; } // 하위메뉴 최대 6개 기준
+  &.is-hide { transform: translateY(-100%); }
+
+  // 1280 이하 : 메뉴 5개와 겹치지 않게 여백·전화번호 축소
+  @include pc {
+    &__inner { padding: 0 30px; }
+    &__tel { font-size: 15px; &::before { display: none; } }
+  }
+
+  @include tab {
+    &__inner { height: $header-h-m; padding: 0 20px; }
+    &__logo img { width: 120px; }
+    &__tel { display: none; }
+    &.is-open .header__bg { height: 0; }
+  }
+}
+
+// ===== GNB =====
+.gnb {
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  height: 100%;
+
+  &__list { display: flex; height: 100%; }
+
+  &__item {
+    position: relative;
+    width: 150px; // 메뉴 5개 기준
+    text-align: center;
+  }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: $header-h;
+    font-size: 18px;
+    font-weight: 600;
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: -1px; left: 50%;
+      width: 0; height: 2px;
+      background: $c-primary;
+      transition: width 0.3s, left 0.3s;
+    }
+  }
+  &__item:hover &__link::after { left: 0; width: 100%; }
+
+  &__sub {
+    position: absolute;
+    top: $header-h; left: 0;
+    width: 100%;
+    padding-top: 24px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s;
+
+    li + li { margin-top: 12px; }
+    a {
+      font-size: 15px;
+      color: $c-gray;
+      transition: color 0.2s;
+      &:hover { color: $c-primary; font-weight: 600; }
+    }
+  }
+  .is-open &__sub { opacity: 1; visibility: visible; transition-delay: 0.1s; }
+
+  @include pc {
+    &__item { width: 118px; }
+    &__link { font-size: 16px; }
+  }
+  @include tab { display: none; }
+}
+
+// ===== 햄버거 =====
+.btn-menu {
+  display: none;
+  position: relative;
+  width: 28px; height: 20px;
+
+  span {
+    position: absolute;
+    left: 0;
+    width: 100%; height: 2px;
+    background: currentColor;
+    transition: transform 0.3s, opacity 0.3s, top 0.3s;
+
+    &:nth-child(1) { top: 0; }
+    &:nth-child(2) { top: 9px; }
+    &:nth-child(3) { top: 18px; }
+  }
+
+  &.is-active span {
+    &:nth-child(1) { top: 9px; transform: rotate(45deg); }
+    &:nth-child(2) { opacity: 0; }
+    &:nth-child(3) { top: 9px; transform: rotate(-45deg); }
+  }
+
+  @include tab { display: block; }
+}
+
+// ===== 모바일 메뉴 =====
+.m-menu {
+  position: fixed;
+  top: $header-h-m; left: 0;
+  z-index: 99;
+  width: 100%;
+  height: calc(100dvh - #{$header-h-m});
+  padding: 20px 20px 40px;
+  background: $c-white;
+  overflow-y: auto;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: opacity 0.3s, visibility 0.3s, transform 0.3s;
+
+  &.is-open { opacity: 1; visibility: visible; transform: none; }
+
+  &__nav > ul > li { border-bottom: 1px solid $c-line; }
+
+  &__dep1 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 20px 4px;
+    font-size: 20px;
+    font-weight: 700;
+    color: $c-black;
+    text-align: left;
+  }
+
+  button.m-menu__dep1::after {
+    content: '';
+    width: 10px; height: 10px;
+    border-right: 2px solid $c-gray-lt;
+    border-bottom: 2px solid $c-gray-lt;
+    transform: translateY(-3px) rotate(45deg);
+    transition: transform 0.3s;
+  }
+  button.m-menu__dep1.is-active::after { transform: translateY(2px) rotate(-135deg); }
+
+  &__dep2 {
+    display: none;
+    padding: 0 4px 20px;
+
+    li + li { margin-top: 12px; }
+    a { font-size: 16px; color: $c-gray; }
+  }
+
+  &__info {
+    margin-top: 40px;
+    font-size: 14px;
+    color: $c-gray;
+
+    p { margin-top: 14px; }
+  }
+
+  &__call {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 54px;
+    font-size: 17px;
+    font-weight: 700;
+    color: $c-white;
+    background: $c-primary;
+  }
+}

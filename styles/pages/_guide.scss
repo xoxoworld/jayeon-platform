@@ -1,0 +1,168 @@
+@use '../abstracts' as *;
+
+// ==============================
+// 시공안내
+// ==============================
+
+// ----- 공사 진행 절차 -----
+.guide-process {
+  scroll-margin-top: 80px;
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+
+    li {
+      position: relative;
+      padding: 44px 40px 48px;
+      border: 1px solid $c-line;
+      transition: border-color 0.3s, transform 0.4s $ease;
+
+      // 다음 단계 화살표 (줄 끝 제외)
+      &:not(:nth-child(3n))::after {
+        content: '';
+        position: absolute;
+        top: 50%; right: -15px;
+        z-index: 1;
+        width: 10px; height: 10px;
+        border-top: 2px solid $c-primary;
+        border-right: 2px solid $c-primary;
+        background: $c-white;
+        transform: translateY(-50%) rotate(45deg);
+      }
+
+      &:hover { border-color: $c-primary; transform: translateY(-6px); }
+
+      @for $i from 2 through 6 {
+        &:nth-child(#{$i}) { transition-delay: 0.05s * ($i - 1); }
+      }
+    }
+
+    strong {
+      display: block;
+      margin-top: 30px;
+      font-size: 22px;
+      font-weight: 700;
+      color: $c-black;
+    }
+
+    p {
+      margin-top: 12px;
+      font-size: 16px;
+      line-height: 1.7;
+      color: $c-gray;
+    }
+  }
+
+  &__num {
+    font-family: $ff-en;
+    font-size: 40px;
+    font-weight: 300;
+    line-height: 1;
+    color: $c-primary;
+  }
+
+  @include tab {
+    &__list {
+      grid-template-columns: repeat(2, 1fr);
+      li::after { display: none; }
+    }
+  }
+  @include mo {
+    &__list {
+      grid-template-columns: 1fr;
+      gap: 10px;
+      li { display: grid; grid-template-columns: 48px 1fr; padding: 24px 20px; }
+      strong { margin-top: 0; font-size: 18px; }
+      p { grid-column: 2; margin-top: 6px; font-size: 14px; br { display: none; } }
+    }
+    &__num { grid-row: span 2; font-size: 26px; }
+  }
+}
+
+// ----- 상담 전 준비사항 -----
+.guide-prepare {
+  padding: 140px 0 160px;
+  background: $c-bg;
+  scroll-margin-top: 80px;
+
+  &__list {
+    max-width: 960px;
+    margin: 0 auto;
+    background: $c-white;
+
+    li {
+      position: relative;
+      padding: 30px 40px 30px 96px;
+
+      & + li { border-top: 1px solid $c-line; }
+
+      // 체크 아이콘
+      &::before {
+        content: '';
+        position: absolute;
+        top: 32px; left: 40px;
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        background: $c-primary url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / 18px;
+      }
+    }
+
+    strong {
+      display: block;
+      font-size: 20px;
+      font-weight: 700;
+      color: $c-black;
+    }
+
+    p {
+      margin-top: 6px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: $c-gray;
+      word-break: keep-all;
+    }
+  }
+
+  @include tab { padding: 100px 0 120px; }
+  @include mo {
+    padding: 70px 0 80px;
+    &__list li {
+      padding: 22px 20px 22px 62px;
+      &::before { top: 24px; left: 20px; width: 26px; height: 26px; background-size: 15px; }
+    }
+    &__list strong { font-size: 17px; }
+    &__list p { font-size: 14px; }
+  }
+}
+
+// 문의 유도
+.guide-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  max-width: 960px;
+  margin: 40px auto 0;
+  padding: 40px;
+  background: $c-primary-dk;
+  color: $c-white;
+
+  strong { font-size: 22px; font-weight: 700; }
+  p { margin-top: 8px; font-size: 15px; color: rgba(255, 255, 255, 0.65); }
+
+  &__btns { display: flex; gap: 10px; flex: none; }
+  .btn--line { border-color: rgba(255, 255, 255, 0.6); color: $c-white; font-family: $ff-en; }
+  .btn--line:hover { background: $c-white; color: $c-black; }
+
+  @include tab {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  @include mo {
+    padding: 28px 20px;
+    strong { font-size: 18px; }
+    &__btns { width: 100%; flex-direction: column; .btn { width: 100%; } }
+  }
+}
