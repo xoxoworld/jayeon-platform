@@ -33,4 +33,5 @@ jobs:
         run: npx supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor
       - name: Export Supabase env
         run: npx supabase status -o json | node scripts/ci-supabase-env.mjs
+      - run: npm run seed
       - run: npm run test:int
