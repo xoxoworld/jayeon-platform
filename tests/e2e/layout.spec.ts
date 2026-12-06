@@ -60,4 +60,14 @@ test.describe("content stays visible without motion", () => {
       await expect(first).toHaveCSS("opacity", "1");
     });
   });
+
+  test.describe("app bundle fails to load", () => {
+    test("reveal targets become visible anyway", async ({ page }) => {
+      // The inline boot script still runs and hides [data-reveal]; no JS chunk from /_next/static ever arrives (CSS still does).
+      await page.route(/\/_next\/static\/.*\.js(\?.*)?$/, (route) => route.abort());
+      await page.goto("/business");
+      const last = page.locator("[data-reveal]").last();
+      await expect(last).toHaveCSS("opacity", "1", { timeout: 6_000 });
+    });
+  });
 });

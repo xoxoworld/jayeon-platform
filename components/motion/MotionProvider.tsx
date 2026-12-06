@@ -64,6 +64,11 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Tell the boot script's failsafe that the app took over reveal handling.
+  useEffect(() => {
+    document.documentElement.dataset.revealReady = "1";
+  }, []);
+
   // Reveal [data-reveal] elements as they enter the viewport (re-scan per route).
   useEffect(() => {
     if (!document.documentElement.classList.contains("js-reveal")) return;
@@ -84,9 +89,16 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** How long the boot script waits for the app bundle before un-hiding content. */
+export const REVEAL_FAILSAFE_MS = 2500;
+
 /**
  * Runs before first paint: hide reveal targets only when JS runs and motion
- * is allowed. Without JS or with reduced motion, content is visible.
+ * is allowed. Without JS or with reduced motion, content is visible. If the
+ * app bundle never hydrates (blocked/failed chunks), a failsafe removes the
+ * hiding class so content can't stay invisible.
  */
 export const REVEAL_BOOT_SCRIPT =
-  "if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('js-reveal')";
+  "(function(){var d=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;" +
+  "d.classList.add('js-reveal');" +
+  `setTimeout(function(){if(!d.dataset.revealReady)d.classList.remove('js-reveal')},${REVEAL_FAILSAFE_MS})})()`;
