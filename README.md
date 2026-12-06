@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/xoxoworld/jayeon-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/xoxoworld/jayeon-platform/actions/workflows/ci.yml)
 
-- **데모**: _배포 후 추가 예정_
+- **데모**: https://jayeon-platform.vercel.app
 - **원본 사이트(정적)**: [xoxoworld/JAYEON-CONSTRUCTION](https://github.com/xoxoworld/JAYEON-CONSTRUCTION) — Vite 멀티 페이지 · SCSS · Vanilla JS · GSAP / Swiper / Lenis
 - **현재 단계**: 1단계 완료 — 공개 사이트 이식 + DB 읽기
 
