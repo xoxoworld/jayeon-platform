@@ -12,7 +12,9 @@
     "test:int": "vitest run --project integration",
     "test:e2e": "playwright test",
     "seed": "tsx scripts/seed.ts",
-    "reset": "tsx scripts/reset.ts"
+    "reset": "tsx scripts/reset.ts",
+    "env:test": "supabase status -o json | node scripts/supabase-env.mjs .env.test.local",
+    "seed:local": "tsx --env-file=.env.test.local scripts/seed.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { loadTestEnv } from "./test-db";
 
-// Locally: hosted dev project from .env.local. In CI: env vars from `supabase status`.
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+// Local Supabase from .env.test.local (see test-db.ts). In CI: env vars from `supabase status`.
+loadTestEnv();
