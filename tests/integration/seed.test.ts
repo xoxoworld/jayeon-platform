@@ -45,3 +45,17 @@ describe("cleanupFixtures", () => {
     expect(await countSeedWorks()).toBe(before);
   });
 });
+
+describe("seed accounts", () => {
+  it("seed creates owner and demo profiles from env", async () => {
+    await seedDatabase(admin);
+    const users = (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users;
+    const byEmail = (e: string) => users.find((u) => u.email === e)?.id;
+    const ownerId = byEmail(process.env.OWNER_EMAIL!);
+    const demoId = byEmail(process.env.DEMO_EMAIL!);
+    expect(ownerId).toBeTruthy();
+    expect(demoId).toBeTruthy();
+    const roles = await admin.from("profiles").select("id, role").in("id", [ownerId!, demoId!]);
+    expect(Object.fromEntries(roles.data!.map((r) => [r.id, r.role]))).toEqual({ [ownerId!]: "owner", [demoId!]: "demo" });
+  });
+});
