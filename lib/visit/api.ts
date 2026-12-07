@@ -2,7 +2,8 @@ import type { Booking, BookingInput, Slot } from "./types";
 
 /** API error ({ error: { code, message, details? } }), or status 0 with NETWORK / TIMEOUT. */
 export class VisitApiError extends Error {
-  details?: Record<string, string[]>;
+  /** VALIDATION_FAILED: one entry per zod issue, path is the field name (e.g. "phone"). */
+  details?: { path: string; message: string }[];
   retryAfter?: number;
   constructor(
     public status: number,
@@ -31,7 +32,7 @@ async function fail(res: Response): Promise<never> {
   const body = await res.json().catch(() => null);
   const e = body?.error;
   const err = new VisitApiError(res.status, e?.code ?? "UNKNOWN", e?.message ?? `HTTP ${res.status}`);
-  if (e?.details) err.details = e.details;
+  if (Array.isArray(e?.details)) err.details = e.details;
   const retryAfter = Number(res.headers.get("Retry-After"));
   if (retryAfter > 0) err.retryAfter = retryAfter;
   throw err;
