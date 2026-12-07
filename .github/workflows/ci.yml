@@ -54,6 +54,8 @@ jobs:
     runs-on: ubuntu-latest
     # Public test values for the CI database only (never the live project).
     env:
+      # Mocked with page.route in tests/e2e/visit.spec.ts; never the real API.
+      NEXT_PUBLIC_VISIT_API_URL: http://visit-api.test
       OWNER_EMAIL: owner@jayeon-platform.example
       OWNER_PASSWORD: ci-owner-password
       DEMO_EMAIL: demo@jayeon-platform.example

@@ -43,6 +43,9 @@ export default function Page() {
                 <span className="guide-process__num">02</span>
                 <strong>현장 방문</strong>
                 <p>직접 현장을 방문해<br />상태와 조건을 확인합니다.</p>
+                <Link href="/contact/visit" className="guide-process__link">
+                  방문 예약하기
+                </Link>
               </li>
               <li data-reveal>
                 <span className="guide-process__num">03</span>

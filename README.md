@@ -6,7 +6,8 @@
 
 - **데모**: https://jayeon-platform.vercel.app
 - **원본 사이트(정적)**: [xoxoworld/JAYEON-CONSTRUCTION](https://github.com/xoxoworld/JAYEON-CONSTRUCTION) — Vite 멀티 페이지 · SCSS · Vanilla JS · GSAP / Swiper / Lenis
-- **현재 단계**: 2단계 완료 — 문의 접수 API + 관리자 문의 관리
+- **현재 단계**: 2단계 완료 — 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약
+- **방문 예약**: https://jayeon-platform.vercel.app/contact/visit — 직접 만들어 배포한 [visit-booking-api](https://github.com/xoxoworld/visit-booking-api)(Express · PostgreSQL, Render + Neon)를 브라우저에서 호출
 - **관리자 데모**: https://jayeon-platform.vercel.app/admin — 로그인 화면에 데모 계정이 채워져 있습니다 (`demo@jayeon-platform.example` / `demo-jayeon-2026`)
 
 > ⚠️ 실제 회사가 운영에 쓰지 않는 데모입니다. 전화번호 · 이메일 · 주소는 모두 가짜 값이니 실제 정보를 입력하지 마세요.
@@ -62,6 +63,23 @@ flowchart LR
 - **권한은 DB가 강제합니다.** 관리자 화면은 service role을 쓰지 않고, 로그인한 사용자의 세션으로만 조회 · 변경합니다. 화면에서 버튼을 숨기지 않고, 막는 일은 RLS가 합니다. `proxy.ts`의 리다이렉트는 편의 기능이고, 각 페이지와 Action은 `requireAdmin()`으로 세션 · 프로필을 다시 확인합니다.
 - **상태 이력은 트리거가 씁니다.** `status`가 바뀌면 DB 트리거가 이력 행을 남깁니다. 사용자는 일반 메모(`kind='note'`)만 직접 쓸 수 있어서, API를 직접 불러도 이력을 건너뛰거나 위조할 수 없습니다.
 - **RLS로 막힌 삭제는 에러가 아니라 "0건 삭제"입니다.** 그래서 삭제 Action은 지워진 행 수를 확인하고, 0건이면 "DB 권한으로 차단됨" 안내를 보여줍니다.
+
+## 방문 예약: 별도 API 서버 연동
+
+```mermaid
+flowchart LR
+  Page["/contact/visit<br/>VisitBooking (Client Component)"] -->|"GET /slots · POST /bookings<br/>CORS · Idempotency-Key"| API["visit-booking-api<br/>Express 5 · Render (싱가포르)"]
+  API --> Neon[("Neon Postgres")]
+  GH["GitHub Actions (API 저장소)<br/>04:00 데모 초기화 · 낮 10분마다 /health"] --> API
+  GH --> Neon
+```
+
+- **브라우저가 API를 직접 호출합니다.** jayeon 서버를 거치면 API의 요청 횟수 제한이 Vercel IP 하나로 묶이기 때문입니다. API는 `CORS_ORIGINS`에 이 사이트만 허용합니다.
+- **무료 서버의 콜드 스타트를 화면에서 처리합니다.** 15분 동안 요청이 없으면 서버가 잠들어 깨는 데 1분쯤 걸립니다. 3초가 지나면 "예약 서버를 준비하고 있어요", 75초가 지나면 "다시 시도"를 보여주고, 낮 시간에는 GitHub Actions가 서버를 깨워 둡니다.
+- **재시도해도 예약이 두 번 생기지 않습니다.** 같은 내용으로 다시 보내면 같은 `Idempotency-Key`를 써서, 응답을 못 받은 첫 요청이 사실 성공했어도 API가 첫 예약을 그대로 돌려줍니다.
+- **그사이 다른 사람이 예약했거나 새벽 초기화로 시간이 사라졌으면**(409 · 404) 안내와 함께 시간 목록을 다시 불러옵니다.
+- **시간은 항상 한국 시간으로 묶고 표시합니다.** 방문자의 컴퓨터 시간대와 관계없습니다.
+- 공개 데모라 매일 04:00에 예약을 모두 지우고 14일치 시간을 다시 채웁니다.
 
 ### 권한 (RLS)
 
@@ -261,6 +279,7 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 
 - [x] **1단계** — 공개 사이트 8페이지 이식, 시공실적 · FAQ · 숫자를 Supabase에서 읽기, RLS, CI
 - [x] **2단계** — 문의 접수 API(Route Handler · Zod · 요청 횟수 제한 · 허니팟) + 관리자 로그인 · 문의 관리, 역할별 RLS, 데모 계정 · 야간 초기화
+- [x] **방문 예약** — 별도 배포한 visit-booking-api 연동(CORS · 콜드 스타트 · 멱등성 키 · 매일 데모 초기화)
 - [ ] **3단계** — 시공실적 CMS + 이미지 업로드 · 썸네일 처리, `updateTag`로 공개 페이지 즉시 갱신
 - [ ] **4단계** — FAQ · 사이트 설정 관리, 테스트 보강
 
@@ -269,3 +288,4 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - 설계: [`docs/superpowers/specs/2026-12-07-jayeon-platform-design.md`](docs/superpowers/specs/2026-12-07-jayeon-platform-design.md)
 - 1단계 계획: [`docs/superpowers/plans/2026-12-07-stage1-public-site.md`](docs/superpowers/plans/2026-12-07-stage1-public-site.md)
 - 2단계 설계: [`docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md`](docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md) · 계획: [`docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md`](docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md)
+- 방문 예약 설계: [`docs/superpowers/specs/2026-12-08-visit-booking-design.md`](docs/superpowers/specs/2026-12-08-visit-booking-design.md) · 계획: [`docs/superpowers/plans/2026-12-08-visit-booking.md`](docs/superpowers/plans/2026-12-08-visit-booking.md)

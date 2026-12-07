@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-/** Shared sub-visual + tabs for 고객지원 (견적문의 / 자주 묻는 질문). */
-export function SupportVisual({ active }: { active: "contact" | "faq" }) {
+/** Shared sub-visual + tabs for 고객지원 (견적문의 / 방문 예약 / 자주 묻는 질문). */
+export function SupportVisual({ active }: { active: "contact" | "visit" | "faq" }) {
   return (
     <>
       <section className="sub-visual">
@@ -16,6 +16,11 @@ export function SupportVisual({ active }: { active: "contact" | "faq" }) {
           <li>
             <Link href="/contact" className={active === "contact" ? "is-active" : undefined} aria-current={active === "contact" ? "page" : undefined}>
               견적문의
+            </Link>
+          </li>
+          <li>
+            <Link href="/contact/visit" className={active === "visit" ? "is-active" : undefined} aria-current={active === "visit" ? "page" : undefined}>
+              방문 예약
             </Link>
           </li>
           <li>

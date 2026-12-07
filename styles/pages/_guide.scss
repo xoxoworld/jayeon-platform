@@ -166,3 +166,13 @@
     &__btns { width: 100%; flex-direction: column; .btn { width: 100%; } }
   }
 }
+
+.guide-process__link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: $c-primary;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
