@@ -1,0 +1,88 @@
+@use '../abstracts' as *;
+
+// ==============================
+// Admin (/admin) — plain tables and forms in the site's colors
+// ==============================
+.admin {
+  min-height: 100vh;
+  background: $c-bg;
+  color: $c-text;
+  font-size: 15px;
+}
+
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: $c-text;
+  background: $c-white;
+  border: 1px solid $c-line;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover { border-color: $c-primary; color: $c-primary; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  &--primary { color: $c-white; background: $c-primary; border-color: $c-primary; &:hover { color: $c-white; background: $c-primary-dk; } }
+  &--danger { color: #d63c3c; border-color: #f0c4c4; &:hover { color: $c-white; background: #d63c3c; border-color: #d63c3c; } }
+}
+
+.admin-alert {
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #a12a2a;
+  background: #fdf3f3;
+  border-left: 3px solid #d63c3c;
+  &--ok { color: $c-primary-dk; background: #eef6ef; border-left-color: $c-primary; }
+}
+
+.admin-banner {
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: #8a5a00;
+  background: #fff6e0;
+}
+
+.admin-header {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 60px;
+  padding: 0 28px;
+  background: $c-white;
+  border-bottom: 1px solid $c-line;
+
+  &__logo { font-weight: 800; color: $c-primary-dk; }
+  &__nav { display: flex; gap: 18px; a { font-weight: 600; &:hover { color: $c-primary; } } }
+  &__user { display: flex; align-items: center; gap: 12px; margin-left: auto; font-size: 14px; color: $c-gray; }
+}
+
+.admin-main { max-width: 1200px; margin: 0 auto; padding: 32px 28px 80px; }
+.admin-title { margin-bottom: 24px; font-size: 24px; font-weight: 800; color: $c-black; }
+.admin-loading { padding: 40px 0; color: $c-gray; }
+
+.admin-login {
+  max-width: 380px;
+  margin: 0 auto;
+  padding: 120px 20px;
+
+  &__title { margin-bottom: 28px; font-size: 24px; font-weight: 800; text-align: center; color: $c-primary-dk; }
+  &__hint { font-size: 13px; color: $c-gray; }
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 28px;
+    background: $c-white;
+    border: 1px solid $c-line;
+    border-radius: 10px;
+
+    label { margin-top: 6px; font-size: 14px; font-weight: 600; }
+    input { padding: 10px 12px; border: 1px solid $c-line; border-radius: 6px; }
+    button { margin-top: 12px; justify-content: center; padding: 12px; }
+  }
+}
