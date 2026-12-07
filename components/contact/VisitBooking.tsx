@@ -208,6 +208,7 @@ function VisitBookingInner({ apiUrl }: { apiUrl?: string }) {
                   onClick={() => {
                     setDate(d.date);
                     setSlotId(null);
+                    setMessage(""); // a new choice answers the previous error
                   }}
                 >
                   {d.label}
@@ -228,7 +229,10 @@ function VisitBookingInner({ apiUrl }: { apiUrl?: string }) {
                     className="visit__chip"
                     disabled={!s.available}
                     aria-pressed={s.id === slotId}
-                    onClick={() => setSlotId(s.id)}
+                    onClick={() => {
+                      setSlotId(s.id);
+                      setMessage("");
+                    }}
                   >
                     {s.time}
                     {!s.available && <span className="visit__closed"> 마감</span>}
