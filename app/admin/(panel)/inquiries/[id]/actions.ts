@@ -66,6 +66,8 @@ export async function addNote(id: string, formData: FormData): Promise<ActionRes
   return { ok: true };
 }
 
+// Same (id, formData) shape as the other actions so the client binds them uniformly.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function deleteInquiry(id: string, _formData: FormData): Promise<ActionResult> {
   const { supabase, profile } = await requireAdmin();
   // RLS turns a forbidden delete into "0 rows", not an error: count what was deleted.
