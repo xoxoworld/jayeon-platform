@@ -18,9 +18,9 @@ export function describeError(e: unknown): ErrorView {
       return view("선택하신 시간은 더 이상 예약할 수 없습니다. 다른 시간을 선택해 주세요.", true);
     case "VALIDATION_FAILED": {
       const fieldErrors: ErrorView["fieldErrors"] = {};
-      for (const f of FIELDS) {
-        const msg = e.details?.[f]?.[0];
-        if (msg) fieldErrors[f] = msg;
+      for (const { path, message } of e.details ?? []) {
+        const f = FIELDS.find((name) => name === path);
+        if (f && !fieldErrors[f]) fieldErrors[f] = message; // first issue per field
       }
       return view("입력 내용을 확인해 주세요.", false, fieldErrors);
     }
