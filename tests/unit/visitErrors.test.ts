@@ -18,7 +18,7 @@ describe("describeError", () => {
   });
 
   it("puts validation details on the fields", () => {
-    const d = describeError(err(400, "VALIDATION_FAILED", { details: { phone: ["전화번호 형식이 올바르지 않습니다."] } }));
+    const d = describeError(err(400, "VALIDATION_FAILED", { details: [{ path: "phone", message: "전화번호 형식이 올바르지 않습니다." }] }));
     expect(d.fieldErrors.phone).toBe("전화번호 형식이 올바르지 않습니다.");
     expect(d.refreshSlots).toBe(false);
   });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBooking, fetchSlots, VisitApiError } from "@/lib/visit/api";
+import { describeError } from "@/lib/visit/errors";
 
 const BASE = "https://visit-api.test";
 const fetchMock = vi.fn();
@@ -58,6 +59,21 @@ describe("createBooking", () => {
   it("maps the API error format to VisitApiError", async () => {
     fetchMock.mockResolvedValueOnce(json(409, { error: { code: "SLOT_TAKEN", message: "이미 예약된 시간입니다." } }));
     expect(await caught(createBooking(BASE, input, "k"))).toMatchObject({ status: 409, code: "SLOT_TAKEN" });
+  });
+
+  // Body copied from the live API (zod issues → [{ path, message }]).
+  it("turns VALIDATION_FAILED details into field errors", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(400, {
+        error: {
+          code: "VALIDATION_FAILED",
+          message: "요청 값이 올바르지 않습니다.",
+          details: [{ path: "phone", message: "전화번호 형식이 올바르지 않습니다." }],
+        },
+      }),
+    );
+    const e = await caught(createBooking(BASE, input, "k"));
+    expect(describeError(e).fieldErrors).toEqual({ phone: "전화번호 형식이 올바르지 않습니다." });
   });
 
   it("reads Retry-After on 429", async () => {
