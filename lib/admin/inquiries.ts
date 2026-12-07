@@ -122,3 +122,45 @@ export async function getDashboard(supabase: SupabaseClient, now = new Date()) {
     recent: (recent.data ?? []) as unknown as InquiryRow[],
   };
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type InquiryNote = {
+  id: number;
+  kind: "note" | "status";
+  body: string;
+  from_status: string | null;
+  to_status: string | null;
+  created_at: string;
+  author: { name: string } | null;
+};
+
+export type InquiryDetail = {
+  inquiry: InquiryRow & { detail: string; assignee_id: string | null };
+  notes: InquiryNote[];
+  admins: { id: string; name: string; role: "owner" | "staff" | "demo" }[];
+};
+
+/** null for a malformed id or a row RLS hides — the page answers 404 either way. */
+export async function getInquiry(supabase: SupabaseClient, id: string): Promise<InquiryDetail | null> {
+  if (!UUID_RE.test(id)) return null;
+  const [inquiry, notes, admins] = await Promise.all([
+    supabase.from("inquiries").select(`${SELECT}, detail, assignee_id`).eq("id", id).maybeSingle(),
+    supabase
+      .from("inquiry_notes")
+      .select("id, kind, body, from_status, to_status, created_at, author:profiles!inquiry_notes_author_id_fkey(name)")
+      .eq("inquiry_id", id)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false }),
+    supabase.from("profiles").select("id, name, role").order("created_at"),
+  ]);
+  if (inquiry.error) throw new Error(`inquiry: ${inquiry.error.message}`);
+  if (!inquiry.data) return null;
+  if (notes.error) throw new Error(`notes: ${notes.error.message}`);
+  if (admins.error) throw new Error(`admins: ${admins.error.message}`);
+  return {
+    inquiry: inquiry.data as unknown as InquiryDetail["inquiry"],
+    notes: (notes.data ?? []) as unknown as InquiryNote[],
+    admins: (admins.data ?? []) as InquiryDetail["admins"],
+  };
+}
