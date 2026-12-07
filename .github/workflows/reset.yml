@@ -1,0 +1,35 @@
+name: Demo reset
+
+on:
+  schedule:
+    - cron: "0 18 * * *"    # 03:00 KST — full reset (seed inquiries, purge old public inquiries, accounts)
+    - cron: "*/30 * * * *"  # every 30 min — restore demo credentials only
+  workflow_dispatch:         # manual: full reset now
+
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+      OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
+      DEMO_EMAIL: ${{ secrets.DEMO_EMAIL }}
+      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Restore demo credentials
+        if: github.event.schedule == '*/30 * * * *'
+        run: npm run reset -- --credentials-only
+      - name: Full demo reset
+        if: github.event.schedule != '*/30 * * * *'
+        run: npm run reset

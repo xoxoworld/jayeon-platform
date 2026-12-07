@@ -27,6 +27,15 @@ jobs:
 
   integration:
     runs-on: ubuntu-latest
+    # Public test values for the CI database only (never the live project).
+    env:
+      OWNER_EMAIL: owner@jayeon-platform.example
+      OWNER_PASSWORD: ci-owner-password
+      DEMO_EMAIL: demo@jayeon-platform.example
+      DEMO_PASSWORD: demo-jayeon-2026
+      NEXT_PUBLIC_DEMO_EMAIL: demo@jayeon-platform.example
+      NEXT_PUBLIC_DEMO_PASSWORD: demo-jayeon-2026
+      RATE_LIMIT_SALT: ci-salt
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -43,6 +52,15 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    # Public test values for the CI database only (never the live project).
+    env:
+      OWNER_EMAIL: owner@jayeon-platform.example
+      OWNER_PASSWORD: ci-owner-password
+      DEMO_EMAIL: demo@jayeon-platform.example
+      DEMO_PASSWORD: demo-jayeon-2026
+      NEXT_PUBLIC_DEMO_EMAIL: demo@jayeon-platform.example
+      NEXT_PUBLIC_DEMO_PASSWORD: demo-jayeon-2026
+      RATE_LIMIT_SALT: ci-salt
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
