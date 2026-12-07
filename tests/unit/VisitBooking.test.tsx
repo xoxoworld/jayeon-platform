@@ -94,6 +94,20 @@ describe("VisitBooking", () => {
     expect(body).toEqual({ slotId: 7, customerName: "홍길동", phone: "010-1234-5678", address: "경기도 화성시 1" });
   });
 
+  // MotionProvider only scans [data-reveal] on route change: a new one mounted later stays at opacity 0.
+  it("keeps the confirmation inside the [data-reveal] element that was there from the start", async () => {
+    slotsOk();
+    render(<VisitBooking apiUrl={API} />);
+    const reveal = document.querySelector("[data-reveal]");
+    await pickAndFill();
+    fetchMock.mockResolvedValueOnce(json(201, { id: 12, slotId: 7, status: "confirmed" }));
+    await submit();
+    const done = await screen.findByText(/방문 예약이 확정되었습니다/);
+    expect(document.querySelectorAll("[data-reveal]")).toHaveLength(1);
+    expect(document.querySelector("[data-reveal]")).toBe(reveal);
+    expect(reveal!.contains(done)).toBe(true);
+  });
+
   it("sends one request for a double click", async () => {
     slotsOk();
     render(<VisitBooking apiUrl={API} />);
