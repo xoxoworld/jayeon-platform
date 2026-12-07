@@ -86,3 +86,114 @@
     button { margin-top: 12px; justify-content: center; padding: 12px; }
   }
 }
+
+// ── dashboard ───────────────────────────────────────────────────
+.admin-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 22px;
+  background: $c-white;
+  border: 1px solid $c-line;
+  border-top: 4px solid $c-gray-lt;
+  border-radius: 8px;
+
+  &:hover { border-color: $c-primary; }
+  &--new { border-top-color: #e0a100; }
+  &--consulting { border-top-color: #2f7bd6; }
+  &--contracted { border-top-color: $c-primary; }
+  &__label { font-size: 14px; color: $c-gray; }
+  &__value { font-size: 30px; font-weight: 800; color: $c-black; }
+}
+
+.admin-panel {
+  margin-bottom: 24px;
+  padding: 22px 24px;
+  background: $c-white;
+  border: 1px solid $c-line;
+  border-radius: 8px;
+
+  &__title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 18px;
+    font-size: 17px;
+    font-weight: 700;
+    small { font-size: 13px; font-weight: 500; color: $c-gray; }
+    a { margin-left: auto; font-size: 13px; font-weight: 600; color: $c-primary; }
+  }
+}
+
+.admin-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 12px;
+  height: 160px;
+
+  &__item { display: grid; grid-template-rows: 1fr auto auto; align-items: end; justify-items: center; gap: 4px; }
+  &__bar { width: 60%; min-height: 2px; background: $c-point; border-radius: 4px 4px 0 0; }
+  &__count { font-size: 13px; font-weight: 700; }
+  &__date { font-size: 12px; color: $c-gray; }
+}
+
+// ── list ────────────────────────────────────────────────────────
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  background: $c-white;
+  border: 1px solid $c-line;
+  border-radius: 8px;
+
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: $c-gray; }
+  select, input { min-width: 140px; padding: 8px 10px; font-size: 14px; border: 1px solid $c-line; border-radius: 6px; }
+  &__q { flex: 1; input { width: 100%; } }
+}
+
+.admin-count { margin-bottom: 10px; font-size: 14px; color: $c-gray; }
+.admin-empty { padding: 40px 0; text-align: center; color: $c-gray; }
+
+.admin-table {
+  width: 100%;
+  font-size: 14px;
+  background: $c-white;
+  border: 1px solid $c-line;
+  border-collapse: collapse;
+
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid $c-line; }
+  th { font-weight: 700; color: $c-gray; background: #fafaf7; }
+  &__link { font-weight: 700; color: $c-primary-dk; &:hover { text-decoration: underline; } }
+}
+
+.admin-status {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  background: #eee;
+  &--new { color: #8a5a00; background: #fff1cc; }
+  &--consulting { color: #1d4f8f; background: #e3eefc; }
+  &--contracted { color: $c-primary-dk; background: #e2f2e5; }
+  &--closed { color: $c-gray; background: #eee; }
+}
+
+.admin-pager {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 20px;
+  font-size: 14px;
+  a { font-weight: 700; color: $c-primary; }
+  [aria-disabled="true"] { color: $c-gray-lt; }
+}

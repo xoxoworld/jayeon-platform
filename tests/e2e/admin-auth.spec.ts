@@ -1,10 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-export async function loginAsDemo(page: Page) {
-  await page.goto("/admin/login");
-  await page.getByRole("button", { name: "로그인" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
-}
+import { expect, test } from "@playwright/test";
+import { loginAsDemo } from "./helpers";
 
 test("anonymous /admin redirects to the login page", async ({ page }) => {
   await page.goto("/admin");
