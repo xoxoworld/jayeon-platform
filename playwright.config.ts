@@ -16,6 +16,8 @@ export default defineConfig({
     command: `npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
+    // Every local request shares one IP bucket: lift the per-IP limit so repeated runs don't hit 429.
+    env: { RATE_LIMIT_WINDOW_MAX: "1000" },
     timeout: 120_000,
   },
 });

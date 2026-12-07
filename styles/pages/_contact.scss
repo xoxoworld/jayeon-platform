@@ -121,6 +121,10 @@
   color: $c-gray;
 }
 
+// 필드별 검증 메시지 (422)
+.form-error { margin-top: 8px; font-size: 13px; color: #d63c3c; }
+.form-row [aria-invalid="true"] { border-color: #d63c3c; }
+
 // 스팸봇 함정 필드 - 반드시 display:none
 .form-hp { display: none !important; }
 
