@@ -146,6 +146,19 @@ describe("VisitBooking", () => {
     expect(screen.queryByRole("button", { name: "13:00", pressed: true })).toBeNull();
   });
 
+  it("clears the error message once another time is picked", async () => {
+    slotsOk();
+    render(<VisitBooking apiUrl={API} />);
+    await pickAndFill();
+    fetchMock.mockResolvedValueOnce(json(409, { error: { code: "SLOT_TAKEN", message: "이미 예약된 시간입니다." } }));
+    slotsOk(SLOTS.map((s) => (s.id === 7 ? { ...s, available: false } : s)));
+    await submit();
+    expect(await screen.findByText(/다른 시간을 선택해 주세요/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /12\/11 \(금\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "10:00" }));
+    expect(screen.queryByText(/다른 시간을 선택해 주세요/)).toBeNull();
+  });
+
   it("blocks a bad phone number or a missing consent before sending", async () => {
     slotsOk();
     render(<VisitBooking apiUrl={API} />);
