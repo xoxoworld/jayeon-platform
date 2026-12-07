@@ -45,6 +45,7 @@ export const NAV: NavItem[] = [
     href: "/contact",
     children: [
       { label: "견적문의", href: "/contact" },
+      { label: "방문 예약", href: "/contact/visit" },
       { label: "자주 묻는 질문", href: "/contact/faq" },
     ],
   },

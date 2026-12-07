@@ -7,6 +7,7 @@ const NAV_PATHS = [
   "/portfolio",
   "/guide",
   "/contact",
+  "/contact/visit",
   "/contact/faq",
 ];
 
