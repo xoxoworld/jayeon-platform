@@ -289,6 +289,9 @@
 
 // ===== 방문 예약 =====
 .visit {
+  flex: 1;
+  min-width: 0;
+
   &__pick {
     border: 0;
     padding: 0;

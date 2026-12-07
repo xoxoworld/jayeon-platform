@@ -49,7 +49,7 @@ function PhoneFallback({ children }: { children: React.ReactNode }) {
  * Handles the free server's cold start, a slot taken meanwhile, and retries
  * without double bookings (same content → same Idempotency-Key).
  */
-export function VisitBooking({ apiUrl }: { apiUrl?: string }) {
+function VisitBookingInner({ apiUrl }: { apiUrl?: string }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [days, setDays] = useState<DayGroup[]>([]);
   const [date, setDate] = useState<string | null>(null);
@@ -89,7 +89,7 @@ export function VisitBooking({ apiUrl }: { apiUrl?: string }) {
 
   if (!apiUrl) {
     return (
-      <div className="contact__form visit" data-reveal>
+      <div className="contact__form">
         <PhoneFallback>온라인 방문 예약을 준비 중입니다. 전화로 방문 일정을 잡아 드립니다.</PhoneFallback>
       </div>
     );
@@ -142,7 +142,7 @@ export function VisitBooking({ apiUrl }: { apiUrl?: string }) {
 
   if (done) {
     return (
-      <div className="contact__form visit" data-reveal>
+      <div className="contact__form">
         <div className="visit__done" role="status">
           <p className="visit__done-tit">{formatConfirmedAt(done.startsAt)} 방문 예약이 확정되었습니다.</p>
           <p>예약번호 #{done.id}</p>
@@ -161,7 +161,7 @@ export function VisitBooking({ apiUrl }: { apiUrl?: string }) {
     ) : null;
 
   return (
-    <form className="contact__form visit" data-reveal noValidate onSubmit={onSubmit}>
+    <form className="contact__form" noValidate onSubmit={onSubmit}>
       <p className="form-demo" role="note">
         {DEMO_NOTICE}
       </p>
@@ -277,5 +277,18 @@ export function VisitBooking({ apiUrl }: { apiUrl?: string }) {
         </>
       )}
     </form>
+  );
+}
+
+/**
+ * One [data-reveal] wrapper that stays mounted: MotionProvider scans for
+ * [data-reveal] only on route change, so a confirmation mounted later as its
+ * own [data-reveal] element would stay invisible.
+ */
+export function VisitBooking({ apiUrl }: { apiUrl?: string }) {
+  return (
+    <div className="visit" data-reveal>
+      <VisitBookingInner apiUrl={apiUrl} />
+    </div>
   );
 }
