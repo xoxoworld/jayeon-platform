@@ -6,7 +6,8 @@
 
 - **데모**: https://jayeon-platform.vercel.app
 - **원본 사이트(정적)**: [xoxoworld/JAYEON-CONSTRUCTION](https://github.com/xoxoworld/JAYEON-CONSTRUCTION) — Vite 멀티 페이지 · SCSS · Vanilla JS · GSAP / Swiper / Lenis
-- **현재 단계**: 1단계 완료 — 공개 사이트 이식 + DB 읽기
+- **현재 단계**: 2단계 완료 — 문의 접수 API + 관리자 문의 관리
+- **관리자 데모**: https://jayeon-platform.vercel.app/admin — 로그인 화면에 데모 계정이 채워져 있습니다 (`demo@jayeon-platform.example` / `demo-jayeon-2026`)
 
 > ⚠️ 실제 회사가 운영에 쓰지 않는 데모입니다. 전화번호 · 이메일 · 주소는 모두 가짜 값이니 실제 정보를 입력하지 마세요.
 
@@ -18,7 +19,7 @@
 
 | 문제 | 원본 | 이 프로젝트 |
 | --- | --- | --- |
-| 견적문의가 쌓이지 않음 | Web3Forms로 대표 메일에 바로 전송, 이력 · 상태 관리 불가 | 문의 API + 관리자 문의 관리 (2단계) |
+| 견적문의가 쌓이지 않음 | Web3Forms로 대표 메일에 바로 전송, 이력 · 상태 관리 불가 | 문의 API → DB 저장, 관리자 화면에서 상태 · 담당자 · 메모 관리 (2단계) |
 | 시공실적 추가가 개발자 작업 | 이미지 변환 → JS 데이터 파일 수정 → 재배포 | DB + Storage 기반 목록 (1단계) → 관리자 CMS (3단계) |
 | 숫자 · FAQ 하드코딩 | HTML에 직접 작성 | DB에서 읽고 캐시 (1단계) → 관리자 수정 (4단계) |
 
@@ -43,6 +44,72 @@ flowchart LR
 - **조회에 실패하면 빈 목록을 돌려줍니다.** Supabase가 느리거나 멈춰도 페이지는 렌더되고, 데이터가 없는 섹션만 숨겨집니다.
 - **캐시 태그를 미리 붙여 두었습니다.** 2~4단계의 관리자 수정(Server Actions)이 `updateTag()`로 해당 데이터만 바로 갱신하게 하려는 준비입니다.
 - `/portfolio`는 `?cat=` 때문에 요청 데이터가 필요해서 **부분 프리렌더(PPR)** 되고, 나머지 페이지는 정적으로 프리렌더됩니다.
+
+## 2단계: 문의 접수 + 관리자
+
+```mermaid
+flowchart LR
+  Form["/contact 폼"] -->|"fetch JSON"| API["POST /api/inquiries<br/>Route Handler"]
+  API -->|"① 크기 · JSON ② 허니팟 ③ Zod"| API
+  API -->|"service role (이 모듈만)"| RPC["submit_inquiry()<br/>IP별 · 하루 횟수 제한 + insert<br/>한 트랜잭션"]
+  Admin["/admin<br/>Server Components · Server Actions"] -->|"세션 쿠키 (@supabase/ssr)<br/>anon 키 + 사용자 JWT"| RLS["RLS<br/>owner · staff · demo"]
+  Proxy["proxy.ts<br/>세션 갱신 · 비로그인 리다이렉트"] --> Admin
+  RPC --> PG[("Postgres")]
+  RLS --> PG
+  GH["GitHub Actions<br/>03:00 전체 초기화 · 30분마다 데모 계정 복구"] -->|"service role"| PG
+```
+
+- **권한은 DB가 강제합니다.** 관리자 화면은 service role을 쓰지 않고, 로그인한 사용자의 세션으로만 조회 · 변경합니다. 화면에서 버튼을 숨기지 않고, 막는 일은 RLS가 합니다. `proxy.ts`의 리다이렉트는 편의 기능이고, 각 페이지와 Action은 `requireAdmin()`으로 세션 · 프로필을 다시 확인합니다.
+- **상태 이력은 트리거가 씁니다.** `status`가 바뀌면 DB 트리거가 이력 행을 남깁니다. 사용자는 일반 메모(`kind='note'`)만 직접 쓸 수 있어서, API를 직접 불러도 이력을 건너뛰거나 위조할 수 없습니다.
+- **RLS로 막힌 삭제는 에러가 아니라 "0건 삭제"입니다.** 그래서 삭제 Action은 지워진 행 수를 확인하고, 0건이면 "DB 권한으로 차단됨" 안내를 보여줍니다.
+
+### 권한 (RLS)
+
+| 테이블 · 동작 | 방문자(anon) | demo | staff | owner |
+| --- | --- | --- | --- | --- |
+| inquiries 읽기 | ✗ | 시드 문의만 | 전체 | 전체 |
+| inquiries 수정 (`status` · `assignee_id` 컬럼만) | ✗ | 시드 문의만 | 전체 | 전체 |
+| inquiries 추가 | API 경유(service role)만 | ✗ | ✗ | ✗ |
+| inquiries 삭제 | ✗ | **✗** | ✗ | ✓ |
+| inquiry_notes 추가 | ✗ | 본인 이름 · 300자 · 데모 전체 100건까지 | 본인 이름 | 본인 이름 |
+| profiles 읽기 / 역할 변경 | ✗ / ✗ | 이름 · 역할 / ✗ | 이름 · 역할 / ✗ | 전체 / ✓ |
+
+`tests/integration/rls-inquiries.test.ts`가 역할별 테스트 사용자를 만들어 실제 DB에서 허용 · 거부를 검증합니다.
+
+### 공개 문의 API
+
+```http
+POST /api/inquiries
+Content-Type: application/json
+
+{ "name": "홍길동", "phone": "010-1234-5678", "category": "steel",
+  "area": "데모시", "detail": "창고 신축 견적 부탁드립니다.", "agree": true }
+```
+
+| 상태 | 본문 | 언제 |
+| --- | --- | --- |
+| 201 | `{ "ok": true }` | 저장됨 (허니팟에 걸린 봇에게도 같은 응답) |
+| 400 | `{ "error": { "code": "bad_request", … } }` | JSON이 아니거나 10 KB 초과 |
+| 422 | `{ "error": { "code": "validation_failed", "fields": { "phone": "…" } } }` | 입력 검증 실패 (폼과 같은 Zod 스키마) |
+| 429 | `{ "error": { "code": "rate_limited", … } }` + `Retry-After` | 같은 IP 10분에 3건 또는 전체 하루 200건 초과 |
+| 500 | `{ "error": { "code": "internal", "message": "잠시 후 다시 시도해 주세요." } }` | 내부 오류 (상세 내용은 서버 로그에만) |
+
+- IP는 솔트와 함께 SHA-256으로 해시해서 저장합니다. 원래 IP는 저장하지 않습니다.
+- 횟수 확인과 저장은 DB 함수 하나에서 한 트랜잭션으로 처리합니다. 검증에 실패한 요청은 횟수에 들어가지 않습니다.
+
+### service role을 어디서 왜 쓰나
+
+공개 폼은 로그인 없이 문의를 저장해야 하므로, 서버에 DB 쓰기 권한이 필요합니다. anon 키로 부르는 DB 함수를 만들면 앱에 관리자 키가 없어도 되지만, anon 키는 공개 값이라서 누구나 API를 거치지 않고 그 함수를 직접 부를 수 있습니다. 그러면 IP 횟수 제한과 허니팟을 건너뛰게 됩니다.
+
+그래서 service role 키는 **서버 전용 모듈 `lib/supabase/admin.ts` 하나에만** 두었습니다. 이 모듈은 `submitInquiry()` 하나만 내보내고, `app/api/inquiries/route.ts`에서만 import합니다. 이 규칙은 단위 테스트(`serviceRoleIsolation.test.ts`)가 강제합니다. 다만 키 자체는 DB의 모든 권한을 가집니다. "문의 저장만 한다"는 보장은 Postgres 권한이 아니라 **코드 격리와 테스트**에서 나옵니다.
+
+### 데모 계정의 한계
+
+- 데모 계정은 모두가 같이 쓰는 공개 계정입니다. 매일 03:00(KST)에 시드 문의 · 메모가 초기 상태로 돌아가고, 공개 폼으로 들어온 문의는 7일 뒤 지워집니다.
+- 데모 계정에는 공개 폼으로 들어온 문의가 보이지 않습니다. 미리 넣어 둔 가짜 문의 12건만 보입니다.
+- 메모 도배를 막으려고 데모 메모는 300자, 초기화 사이 총 100건으로 제한했습니다. 내용 검열은 하지 않습니다.
+- 데모 사용자가 비밀번호를 바꿀 수 있어서, 30분마다 데모 계정 정보를 원래대로 되돌립니다. 그래서 잠겨도 최대 30분입니다. 로그아웃은 `local` 범위라서 다른 방문자의 세션은 끊기지 않습니다.
+- GitHub는 저장소 활동이 60일 동안 없으면 예약 워크플로를 자동으로 끕니다. 그러면 Actions 탭에서 다시 켜야 합니다.
 
 ## 데이터 모델 (공개 콘텐츠)
 
@@ -97,7 +164,7 @@ erDiagram
 
 - `works` · `faqs`: `is_published = true`인 행만
 - `work_images`: 소속 시공실적이 공개된 경우에만
-- 쓰기 정책 없음 → 시드 스크립트만 `service_role`로 씁니다 (관리자 쓰기 정책은 2단계에서 추가)
+- 쓰기 정책 없음 → 시드 스크립트만 `service_role`로 씁니다 (공개 콘텐츠 관리자 쓰기는 3 · 4단계)
 
 RLS 동작은 `tests/integration/rls-public.test.ts`가 실제 DB에 대고 검증합니다(비공개 행 숨김, anon 쓰기 거부 등).
 
@@ -106,10 +173,10 @@ RLS 동작은 `tests/integration/rls-public.test.ts`가 실제 DB에 대고 검�
 | 영역 | 사용 |
 | --- | --- |
 | 프레임워크 | Next.js 16 (App Router, `cacheComponents`), React 19, TypeScript |
-| 백엔드 | Supabase (Postgres · RLS · Storage), Supabase CLI 마이그레이션 |
+| 백엔드 | Supabase (Postgres · RLS · Auth · Storage), `@supabase/ssr`, Route Handler, Server Actions, Zod, Supabase CLI 마이그레이션 |
 | 스타일 · 모션 | SCSS(원본 이식), GSAP ScrollTrigger, Lenis, Swiper |
 | 테스트 | Vitest (unit: jsdom / integration: 실제 DB), Playwright (E2E) |
-| CI | GitHub Actions — check(lint · typecheck · unit · build) / integration / e2e, DB는 CI 안의 로컬 Supabase |
+| CI · 운영 | GitHub Actions — check(lint · typecheck · unit · build) / integration / e2e(DB는 CI 안의 로컬 Supabase), 데모 초기화 예약 작업 |
 
 ## 로컬 실행
 
@@ -117,10 +184,10 @@ Docker 없이 **호스팅된 Supabase 개발 프로젝트**를 씁니다.
 
 ```bash
 npm install
-cp .env.example .env.local      # Supabase URL · anon 키 · service_role 키 입력
+cp .env.example .env.local      # Supabase URL · 키, RATE_LIMIT_SALT, OWNER_* · DEMO_* 계정 값 입력
 npx supabase link --project-ref <ref>
 npx supabase db push            # 마이그레이션 적용
-npm run seed                    # 카테고리 · 시공실적 93건 · FAQ · 숫자 + 이미지 업로드 (여러 번 실행해도 안전)
+npm run seed                    # 카테고리 · 시공실적 93건 · FAQ · 숫자 + 이미지, 관리자 계정 2개 · 시드 문의 12건 (여러 번 실행해도 안전)
 npm run dev
 ```
 
@@ -131,8 +198,9 @@ npm run dev
 | 명령 | 내용 |
 | --- | --- |
 | `npm run test:unit` | 컴포넌트 · 유틸 단위 테스트 |
-| `npm run test:int` | RLS · 데이터 계층 통합 테스트 (`.env.local`의 DB 사용) |
-| `npm run build && npm run test:e2e` | 8개 페이지 E2E (포트 3100). `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
+| `npm run test:int` | RLS(역할별) · 문의 RPC · 초기화 · API 통합 테스트 (`.env.local`의 DB 사용) |
+| `npm run reset` | 데모 초기화 (`-- --credentials-only`: 데모 계정 정보만 복구) |
+| `npm run build && npm run test:e2e` | 공개 페이지 · 문의 제출 · 관리자(로그인, 목록, 상세, 데모 삭제 차단) E2E (포트 3100). `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
 
 지도 키(`NEXT_PUBLIC_NAVER_MAP_KEY`, `NEXT_PUBLIC_KAKAO_MAP_KEY`)는 선택입니다. 없으면 주소와 "지도 앱에서 길찾기" 링크가 대신 보입니다.
 
@@ -164,14 +232,27 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 원본은 `[data-reveal]`을 CSS로 숨겨 두고 JS가 보이게 했습니다. SSR에서는 JS가 늦거나 꺼지면 내용이 사라집니다. → `<head>`의 인라인 스크립트가 `html.js-reveal` 클래스를 붙였을 때만 숨기도록 바꾸고, reduced-motion · no-JS에서 `opacity: 1`인지 E2E로 확인합니다.
 </details>
 
+<details>
+<summary><b>관리자 페이지 프리렌더 중 <code>Date.now()</code> 에러</b></summary>
+
+`next start`로 `/admin`을 열면 "Route "/admin": Next.js encountered the unstable value `Date.now()` while prerendering" 에러가 서버 로그에 찍혔습니다. `cookies()`를 먼저 읽었는데도 그랬습니다. 이 프로젝트는 `partialPrefetching`을 켜 두었는데, 이때 Next는 쿠키까지 넣은 상태로 "런타임 프리렌더"를 한 번 더 돌립니다. 그 안에서 Supabase Auth 클라이언트가 토큰 만료를 확인하려고 `Date.now()`를 읽은 것이 원인이었습니다. → 관리자 데이터는 미리 가져올 이유가 없으므로, 세션 클라이언트를 만들기 전에 `await connection()`을 호출해 그 지점에서 프리렌더를 멈추게 했습니다.
+</details>
+
+<details>
+<summary><b>대시보드에서 목록으로 이동했는데 E2E가 표를 두 개 찾음</b></summary>
+
+대시보드에서 상태 카드를 눌러 목록으로 가면, 테스트가 상태 배지를 8개(목록 3개 + 대시보드 5개) 찾았습니다. 처음에는 이전 페이지가 안 지워지는 버그인 줄 알았습니다. 확인해 보니 `cacheComponents`가 켜진 Next 16은 뒤로 가기를 빠르게 하려고 **이전 경로를 React `<Activity>`로 숨긴 채 남겨 둡니다**. 화면에는 보이지 않습니다. → 버그가 아니므로 앱은 그대로 두고, E2E에서 `:visible`로 보이는 요소만 세거나 id로 요소를 지정하도록 고쳤습니다.
+</details>
+
 ## 로드맵
 
 - [x] **1단계** — 공개 사이트 8페이지 이식, 시공실적 · FAQ · 숫자를 Supabase에서 읽기, RLS, CI
-- [ ] **2단계** — 문의 접수 API(Route Handler · Zod · 요청 횟수 제한 · 허니팟) + 관리자 로그인 · 문의 관리
+- [x] **2단계** — 문의 접수 API(Route Handler · Zod · 요청 횟수 제한 · 허니팟) + 관리자 로그인 · 문의 관리, 역할별 RLS, 데모 계정 · 야간 초기화
 - [ ] **3단계** — 시공실적 CMS + 이미지 업로드 · 썸네일 처리, `updateTag`로 공개 페이지 즉시 갱신
-- [ ] **4단계** — FAQ · 사이트 설정 관리, 데모 데이터 야간 초기화, 테스트 보강
+- [ ] **4단계** — FAQ · 사이트 설정 관리, 테스트 보강
 
 ## 문서
 
 - 설계: [`docs/superpowers/specs/2026-12-07-jayeon-platform-design.md`](docs/superpowers/specs/2026-12-07-jayeon-platform-design.md)
 - 1단계 계획: [`docs/superpowers/plans/2026-12-07-stage1-public-site.md`](docs/superpowers/plans/2026-12-07-stage1-public-site.md)
+- 2단계 설계: [`docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md`](docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md) · 계획: [`docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md`](docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md)
