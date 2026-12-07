@@ -20,12 +20,18 @@ const refresh = () => revalidatePath("/admin", "layout");
  * only turn DB refusals into readable messages.
  */
 export async function changeStatus(id: string, formData: FormData): Promise<ActionResult> {
-  const { supabase } = await requireAdmin();
+  const { supabase, profile } = await requireAdmin();
   const status = String(formData.get("status") ?? "");
   if (!(STATUS_CODES as readonly string[]).includes(status)) return fail("알 수 없는 상태입니다.");
   // Only the status column: the DB trigger writes the history note.
   const { data, error } = await supabase.from("inquiries").update({ status }).eq("id", id).select("id");
-  if (error) return fail("상태를 변경하지 못했습니다.");
+  if (error) {
+    // Each demo status change writes a history row; RLS stops demo once the shared quota is used up.
+    if (error.code === "42501" && profile.role === "demo") {
+      return fail("데모 변경 한도에 도달했습니다. 매일 03:00에 초기화됩니다.");
+    }
+    return fail("상태를 변경하지 못했습니다.");
+  }
   if (!data?.length) return fail("변경할 수 없는 문의입니다.");
   refresh();
   return { ok: true };

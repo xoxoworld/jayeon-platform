@@ -41,11 +41,11 @@ export function parseListParams(sp: SearchParams): ListParams {
 
 /**
  * PostgREST `or=` filter for name/detail search. Characters that are filter
- * syntax (`,` `(` `)` `.` `\`) or ilike wildcards (`%` `*`) are replaced by
- * spaces, so user input can neither break the filter nor widen the match.
+ * syntax (`,` `(` `)` `.` `\` `"`) or ilike wildcards (`%` `*` `_`) are
+ * replaced by spaces, so user input can neither break the filter nor widen the match.
  */
 export function buildSearchOr(q: string): string | null {
-  const term = q.replace(/[,()%*\\.]/g, " ").replace(/\s+/g, " ").trim();
+  const term = q.replace(/[,()%*_"\\.]/g, " ").replace(/\s+/g, " ").trim();
   return term ? `name.ilike.%${term}%,detail.ilike.%${term}%` : null;
 }
 

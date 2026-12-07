@@ -163,7 +163,6 @@ describe("notes", () => {
     const { count } = await admin
       .from("inquiry_notes")
       .select("id", { count: "exact", head: true })
-      .eq("kind", "note")
       .in("author_id", demoIds);
     const fill = 99 - (count ?? 0);
     if (fill > 0) {
@@ -201,5 +200,33 @@ describe("profiles", () => {
     const upd = await owner.client.from("profiles").update({ role: "staff" }).eq("id", demo.id).select("id");
     expect(upd.data).toHaveLength(1);
     await admin.from("profiles").update({ role: "demo" }).eq("id", demo.id);
+  });
+});
+
+describe("demo quota covers status changes", () => {
+  it("blocks demo status changes once demo-authored history reaches 100 rows", async () => {
+    const id = await insertInquiry("seed", "squota");
+    const demoIds = (await admin.from("profiles").select("id").eq("role", "demo")).data!.map((p) => p.id);
+    const { count } = await admin
+      .from("inquiry_notes")
+      .select("id", { count: "exact", head: true })
+      .in("author_id", demoIds);
+    const fill = 100 - (count ?? 0);
+    if (fill > 0) {
+      const rows = Array.from({ length: fill }, () => ({
+        inquiry_id: id,
+        author_id: demo.id,
+        kind: "status",
+        body: "new → closed",
+        from_status: "new",
+        to_status: "closed",
+      }));
+      const r = await admin.from("inquiry_notes").insert(rows);
+      if (r.error) throw r.error;
+    }
+    const upd = await demo.client.from("inquiries").update({ status: "closed" }).eq("id", id).select("id");
+    expect(upd.error).not.toBeNull();
+    expect((await admin.from("inquiries").select("status").eq("id", id).single()).data!.status).toBe("new");
+    await admin.from("inquiries").delete().eq("id", id);
   });
 });
