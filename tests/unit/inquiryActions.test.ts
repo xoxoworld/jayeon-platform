@@ -55,6 +55,16 @@ describe("changeStatus", () => {
   });
 });
 
+describe("changeStatus quota", () => {
+  it("maps an RLS rejection for demo to the quota message", async () => {
+    as("demo", { error: { code: "42501", message: "new row violates row-level security policy" } });
+    expect(await actions.changeStatus(ID, form({ status: "closed" }))).toEqual({
+      ok: false,
+      message: "데모 변경 한도에 도달했습니다. 매일 03:00에 초기화됩니다.",
+    });
+  });
+});
+
 describe("addNote", () => {
   it("limits demo notes to 300 chars before touching the DB", async () => {
     const fake = as("demo");

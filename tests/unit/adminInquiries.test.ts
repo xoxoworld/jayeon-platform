@@ -37,6 +37,10 @@ describe("buildSearchOr", () => {
     expect(buildSearchOr(",()")).toBeNull();
   });
 
+  it("strips the ilike single-char wildcard and double quotes", () => {
+    expect(buildSearchOr('a_b"c')).toBe("name.ilike.%a b c%,detail.ilike.%a b c%");
+  });
+
   it("keeps Korean text", () => {
     expect(buildSearchOr("창고")).toBe("name.ilike.%창고%,detail.ilike.%창고%");
   });
