@@ -193,12 +193,19 @@ npm run dev
 
 - 시드는 DB 함수 `reseed_public_content` 한 번으로 **한 트랜잭션** 안에서 교체합니다. 중간에 실패하면 롤백되어 공개 사이트가 빈 목록을 보지 않습니다. 중단된 테스트가 남긴 `__test__` 행도 함께 정리합니다.
 - 공개 페이지는 `cacheLife("max")`로 캐시되므로, **배포된 사이트에 재시드 결과를 반영하려면 다시 배포**해야 합니다(관리자 수정 시 `updateTag`로 즉시 갱신하는 것은 3단계).
-- 통합 테스트는 시드 행을 건드리지 않고, 직접 만든 `__test__` 행만 쓰고 지웁니다. 그래도 공개 데모와 같은 DB를 쓰므로, 여력이 되면 개발용 Supabase 프로젝트를 따로 두는 것이 안전합니다.
+- 통합 테스트는 **로컬 Supabase**(Docker)에서 돌립니다. 테스트가 행을 만들고 지우므로 공개 데모 DB와 분리했고, 로컬 주소가 아니면 실행을 거부합니다(일부러 원격에서 돌릴 때만 `ALLOW_REMOTE_TEST_DB=1`). CI도 같은 방식입니다.
+
+```bash
+npx supabase start              # Docker 필요. 마이그레이션까지 적용
+npm run env:test                # supabase status → .env.test.local (로컬 URL · 키)
+npm run seed:local              # 로컬 DB에 시드 (계정 값은 .env.local에서 읽음)
+npm run test:int
+```
 
 | 명령 | 내용 |
 | --- | --- |
 | `npm run test:unit` | 컴포넌트 · 유틸 단위 테스트 |
-| `npm run test:int` | RLS(역할별) · 문의 RPC · 초기화 · API 통합 테스트 (`.env.local`의 DB 사용) |
+| `npm run test:int` | RLS(역할별) · 문의 RPC · 초기화 · API 통합 테스트 (로컬 Supabase, 위 순서 참고) |
 | `npm run reset` | 데모 초기화 (`-- --credentials-only`: 데모 계정 정보만 복구) |
 | `npm run build && npm run test:e2e` | 공개 페이지 · 문의 제출 · 관리자(로그인, 목록, 상세, 데모 삭제 차단) E2E (포트 3100). `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
 
@@ -242,6 +249,12 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 <summary><b>대시보드에서 목록으로 이동했는데 E2E가 표를 두 개 찾음</b></summary>
 
 대시보드에서 상태 카드를 눌러 목록으로 가면, 테스트가 상태 배지를 8개(목록 3개 + 대시보드 5개) 찾았습니다. 처음에는 이전 페이지가 안 지워지는 버그인 줄 알았습니다. 확인해 보니 `cacheComponents`가 켜진 Next 16은 뒤로 가기를 빠르게 하려고 **이전 경로를 React `<Activity>`로 숨긴 채 남겨 둡니다**. 화면에는 보이지 않습니다. → 버그가 아니므로 앱은 그대로 두고, E2E에서 `:visible`로 보이는 요소만 세거나 id로 요소를 지정하도록 고쳤습니다.
+</details>
+
+<details>
+<summary><b><code>supabase start</code>가 <code>postgrest:v17.1 not found</code>로 실패</b></summary>
+
+로컬 DB를 처음 띄울 때 PostgREST 이미지를 어느 레지스트리에서도 찾지 못했습니다. `supabase link`를 하면 CLI가 원격 프로젝트의 버전을 `supabase/.temp/rest-version`에 적어 두고 로컬에서도 그 버전을 받으려 하는데, 원격이 보고한 `v17.1`이라는 태그의 이미지는 배포되어 있지 않았습니다. → git에 올라가지 않는 캐시 파일이므로 `rest-version`을 지우면 CLI 기본 버전으로 정상 실행됩니다. 다시 `link`하면 되살아날 수 있습니다.
 </details>
 
 ## 로드맵

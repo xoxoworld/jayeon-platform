@@ -46,7 +46,7 @@ jobs:
       - name: Start local Supabase (applies migrations)
         run: npx supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor
       - name: Export Supabase env
-        run: npx supabase status -o json | node scripts/ci-supabase-env.mjs
+        run: npx supabase status -o json | node scripts/supabase-env.mjs
       - run: npm run seed
       - run: npm run test:int
 
@@ -71,7 +71,7 @@ jobs:
       - name: Start local Supabase (applies migrations)
         run: npx supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor
       - name: Export Supabase env
-        run: npx supabase status -o json | node scripts/ci-supabase-env.mjs
+        run: npx supabase status -o json | node scripts/supabase-env.mjs
       - run: npm run seed
       - run: npm run build
       - run: npx playwright install --with-deps chromium
