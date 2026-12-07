@@ -3,15 +3,17 @@
  * from public/images/portfolio to the `portfolio` bucket. Idempotent: rows with
  * is_seed=true are replaced in one transaction (reseed_public_content), leftover
  * test fixtures are removed; categories and site_stats are upserted; images
- * that already exist in storage are skipped.
+ * that already exist in storage are skipped. Stage 2: also ensures the owner and
+ * demo admin accounts and resets the seed inquiries (scripts/reset.ts).
  *
- * Usage: npm run seed   (needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY)
+ * Usage: npm run seed   (needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY + OWNER_* + DEMO_*)
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { mapWorks, type LegacyWork } from "../lib/seed/mapWorks";
 import { cleanupFixtures } from "../lib/seed/fixtures";
+import { resetDemo } from "./reset";
 
 const SEED_DIR = path.join(process.cwd(), "supabase/seed");
 const IMAGE_DIR = path.join(process.cwd(), "public/images/portfolio");
@@ -38,8 +40,9 @@ export async function seedDatabase(client: SupabaseClient, input: { works?: Lega
     "reseed works, images and faqs",
   );
   await cleanupFixtures(client);
+  const { inquiries } = await resetDemo(client);
 
-  return { categories: categories.length, works: rows.length, faqs: faqs.length };
+  return { categories: categories.length, works: rows.length, faqs: faqs.length, inquiries };
 }
 
 export async function uploadImages(client: SupabaseClient, dir = IMAGE_DIR) {

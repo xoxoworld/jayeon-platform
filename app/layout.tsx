@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { MotionProvider, REVEAL_BOOT_SCRIPT } from "@/components/motion/MotionProvider";
+import { REVEAL_BOOT_SCRIPT } from "@/components/motion/MotionProvider";
 import "@/styles/style.scss";
 
 export const metadata: Metadata = {
@@ -28,13 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap"
         />
       </head>
-      <body>
-        <MotionProvider>
-          <Header />
-          {children}
-          <Footer />
-        </MotionProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

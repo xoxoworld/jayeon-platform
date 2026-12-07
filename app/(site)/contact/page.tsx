@@ -38,7 +38,7 @@ export default function Page() {
               </div>
             </dl>
           </div>
-          <ContactForm disabled />
+          <ContactForm />
         </div>
       </section>
     </main>
