@@ -32,14 +32,26 @@ describe("notificationLabel", () => {
     });
   });
   it("failed shows the last error", () => {
-    expect(notificationLabel(n({ status: "failed", attempts: 5, lastError: "MAX_ATTEMPTS" }))).toEqual({ text: "실패", detail: "MAX_ATTEMPTS" });
+    expect(notificationLabel(n({ status: "failed", attempts: 5, lastError: "MAX_ATTEMPTS" }))).toEqual({ text: "실패", detail: "5번 모두 실패" });
+  });
+  it("failed keeps the provider error after the Korean MAX_ATTEMPTS text", () => {
+    expect(notificationLabel(n({ status: "failed", attempts: 5, lastError: "MAX_ATTEMPTS (503 Service Unavailable)" }))).toEqual({
+      text: "실패",
+      detail: "5번 모두 실패 · 503 Service Unavailable",
+    });
+  });
+  it("other error strings pass through unchanged", () => {
+    expect(notificationLabel(n({ status: "failed", attempts: 1, lastError: "422 validation_error" }))).toEqual({
+      text: "실패",
+      detail: "422 validation_error",
+    });
   });
   it("skipped by daily cap", () => {
     expect(notificationLabel(n({ status: "skipped", lastError: "DAILY_CAP" }))).toEqual({ text: "건너뜀(하루 상한)", detail: null });
   });
   it("skipped for other reasons shows the code", () => {
-    expect(notificationLabel(n({ status: "skipped", lastError: "STALE" }))).toEqual({ text: "건너뜀", detail: "STALE" });
-    expect(notificationLabel(n({ status: "skipped", lastError: "BOOKING_CANCELLED" }))).toEqual({ text: "건너뜀", detail: "BOOKING_CANCELLED" });
+    expect(notificationLabel(n({ status: "skipped", lastError: "STALE" }))).toEqual({ text: "건너뜀", detail: "24시간 지남" });
+    expect(notificationLabel(n({ status: "skipped", lastError: "BOOKING_CANCELLED" }))).toEqual({ text: "건너뜀", detail: "취소된 예약" });
   });
   it("null is a dash", () => {
     expect(notificationLabel(null)).toEqual({ text: "—", detail: null });
