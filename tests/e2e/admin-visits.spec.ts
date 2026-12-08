@@ -6,7 +6,7 @@ import { loginAsDemo } from "./helpers";
 // tests/e2e/fake-visit-api.mjs and points VISIT_API_URL at it.
 const FAKE_API = "http://localhost:4100";
 
-async function control(body: { delayMs?: number; failStatus?: number; failAddStatus?: number; reset?: true }) {
+async function control(body: { delayMs?: number; failStatus?: number; failAddStatus?: number; failSummaryStatus?: number; reset?: true }) {
   const res = await fetch(`${FAKE_API}/__control`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -30,12 +30,43 @@ test("lists bookings in KST with a demo note", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/visits$/);
   await expect(page.getByRole("heading", { level: 1, name: "방문 예약" })).toBeVisible();
   await expect(page.getByText("데모 계정은 시드 예약만 보입니다. 매일 04:00에 초기화됩니다")).toBeVisible();
+  await expect(page.getByText("알림 상태는 예시입니다")).toBeVisible();
   // The fake seeds 김민수 at 01:00Z (10:00 in Seoul) on tomorrow's KST date; format it the way the page does.
   const first = new Date(Date.now() + 9 * 3_600_000);
   const expected = formatKstVisit(new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), first.getUTCDate() + 1, 1)).toISOString());
   expect(expected).toMatch(/ 10:00$/);
   await expect(bookingRow(page, "김민수")).toContainText(expected);
   await expect(bookingRow(page, "정우진")).toContainText("취소됨");
+});
+
+test("shows notification status per booking", async ({ page }) => {
+  await page.goto("/admin/visits");
+  await expect(bookingRow(page, "김민수")).toContainText("발송됨");
+  const retrying = bookingRow(page, "박준호");
+  await expect(retrying).toContainText("재시도 2회");
+  await expect(retrying).toContainText("503 Service Unavailable");
+  await expect(bookingRow(page, "최지은")).toContainText("실패");
+});
+
+test("shows today's notification summary", async ({ page }) => {
+  await page.goto("/admin/visits");
+  await expect(page.getByText("오늘 알림: 발송 3 · 대기 1 · 실패 1 · 건너뜀 0 · 남은 한도 47/50")).toBeVisible();
+});
+
+test("keeps the list when the summary fails", async ({ page }) => {
+  const summary = page.getByText("오늘 알림:");
+  // Control: without the failure the summary is there, so its absence below is meaningful.
+  await page.goto("/admin/visits");
+  await expect(bookingRow(page, "김민수")).toBeVisible();
+  await expect(summary).toBeVisible();
+
+  await control({ failSummaryStatus: 503 });
+  await page.goto("/admin/visits");
+  await expect(bookingRow(page, "김민수")).toBeVisible();
+  // Both Suspense boundaries stream on their own: let the page finish before asserting absence.
+  await page.waitForLoadState("networkidle");
+  await expect(summary).toHaveCount(0);
+  await expect(bookingRow(page, "박준호")).toBeVisible();
 });
 
 test("cancels after a second confirming click", async ({ page }) => {

@@ -102,3 +102,14 @@ describe("getVisitAdmin", () => {
     expect(await getVisitAdmin()).toBeNull();
   });
 });
+
+describe("createVisitAdmin notificationSummary", () => {
+  it("fetches the notification summary with the bearer token", async () => {
+    const body = { enabled: true, dailyCap: 50, today: { sent: 1, pending: 0, failed: 0, skipped: 0 }, remainingToday: 49 };
+    fetchMock.mockResolvedValueOnce(json(200, body));
+    expect(await createVisitAdmin(BASE, "tok").notificationSummary()).toEqual(body);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("https://api.test/admin/notifications/summary");
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer tok");
+  });
+});
