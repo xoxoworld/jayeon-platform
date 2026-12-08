@@ -6,7 +6,7 @@
 
 - **데모**: https://jayeon-platform.vercel.app
 - **원본 사이트(정적)**: [xoxoworld/JAYEON-CONSTRUCTION](https://github.com/xoxoworld/JAYEON-CONSTRUCTION) — Vite 멀티 페이지 · SCSS · Vanilla JS · GSAP / Swiper / Lenis
-- **현재 단계**: 2단계 완료 — 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약
+- **현재 단계**: 2단계 완료 — 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
 - **방문 예약**: https://jayeon-platform.vercel.app/contact/visit — 직접 만들어 배포한 [visit-booking-api](https://github.com/xoxoworld/visit-booking-api)(Express · PostgreSQL, Render + Neon)를 브라우저에서 호출
 - **관리자 데모**: https://jayeon-platform.vercel.app/admin — 로그인 화면에 데모 계정이 채워져 있습니다 (`demo@jayeon-platform.example` / `demo-jayeon-2026`)
 
@@ -80,6 +80,25 @@ flowchart LR
 - **그사이 다른 사람이 예약했거나 새벽 초기화로 시간이 사라졌으면**(409 · 404) 안내와 함께 시간 목록을 다시 불러옵니다.
 - **시간은 항상 한국 시간으로 묶고 표시합니다.** 방문자의 컴퓨터 시간대와 관계없습니다.
 - 공개 데모라 매일 04:00에 예약을 모두 지우고 14일치 시간을 다시 채웁니다.
+
+### 관리자 예약 관리와 서비스 간 인증
+
+관리자 화면(`/admin/visits`, `/admin/visits/slots`)에서 API의 예약과 예약 가능 시간을 관리합니다. 예약 목록(상태 필터 · "더 보기" 페이징)과 두 번 눌러야 취소되는 취소 버튼, 한국 시간 기준 시간표에서 시간 추가(날짜 · 시각 · 길이) · 삭제를 지원합니다. API는 별도 서비스라서 **jayeon 서버가 관리자의 Supabase 액세스 토큰을 `Authorization: Bearer`로 그대로 전달하고, API가 직접 검증**합니다. 공유 비밀 값은 없습니다.
+
+```mermaid
+flowchart LR
+  Admin["관리자 (로그인)"] -->|"Supabase 세션"| Next["jayeon 서버<br/>Server Components · Actions"]
+  Next -->|"Authorization: Bearer<br/>Supabase 액세스 토큰"| API["visit-booking-api"]
+  API -->|"JWKS 검증<br/>ES256 · iss · aud=authenticated"| JWKS["Supabase Auth<br/>JWKS"]
+  Hook["custom_access_token_hook<br/>profiles.role → app_role"] -.->|"토큰 발급 시 클레임 추가"| JWKS
+```
+
+- **토큰 서명은 API가 공개키로 확인합니다.** 발급자는 `<SUPABASE_URL>/auth/v1`, audience는 `authenticated`이고, 공개키는 Supabase의 JWKS에서 받습니다. 그래서 API에는 비밀 키 없이 `SUPABASE_URL`만 있으면 됩니다.
+- **역할은 토큰의 `app_role` 클레임으로 전달합니다.** Supabase Custom Access Token Hook(`public.custom_access_token_hook`, 마이그레이션 `20261210000001_access_token_hook.sql`)이 `profiles.role`을 토큰에 넣습니다.
+- **데모 계정은 시드 예약만 보고 취소합니다.** 미래의 데모 시간은 20개까지 추가할 수 있고, 데모 계정이 만든 시간만 지울 수 있습니다. 실제 방문자의 예약은 보이지 않으며, 매일 04:00(KST)에 API 저장소의 GitHub Actions 작업이 시드 예약 5건(1건 취소됨) 상태로 되돌립니다.
+- **API가 잠들어 있으면** "예약 서버를 깨우는 중입니다 (최대 1분)"을 보여주고, 실패하면 다시 시도하거나 다시 로그인하라는 안내를 띄웁니다.
+- 서버 전용 환경 변수 `VISIT_API_URL`로 API 주소를 지정합니다(없으면 `NEXT_PUBLIC_VISIT_API_URL`).
+- **배포할 때**: 마이그레이션(`npx supabase db push`)을 먼저 적용한 뒤 Supabase 대시보드 → Authentication → Hooks → Customize Access Token (JWT) Claims → Postgres → `public.custom_access_token_hook`을 켜야 합니다. 훅을 켜기 전에 발급된 토큰에는 `app_role`이 없습니다. API(Render)에는 `SUPABASE_URL`이 필요합니다. 잠든 API를 깨우는 동안 서버 함수가 끊기지 않도록 `/admin/visits`와 `/admin/visits/slots` 페이지에 `maxDuration = 90`(초)을 설정했습니다(Vercel 함수 시간 제한은 이 값 이상이어야 합니다).
 
 ### 권한 (RLS)
 
@@ -202,7 +221,7 @@ Docker 없이 **호스팅된 Supabase 개발 프로젝트**를 씁니다.
 
 ```bash
 npm install
-cp .env.example .env.local      # Supabase URL · 키, RATE_LIMIT_SALT, OWNER_* · DEMO_* 계정 값 입력
+cp .env.example .env.local      # Supabase URL · 키, RATE_LIMIT_SALT, OWNER_* · DEMO_* 계정 값, 방문 예약 API 주소(VISIT_API_URL) 입력
 npx supabase link --project-ref <ref>
 npx supabase db push            # 마이그레이션 적용
 npm run seed                    # 카테고리 · 시공실적 93건 · FAQ · 숫자 + 이미지, 관리자 계정 2개 · 시드 문의 12건 (여러 번 실행해도 안전)
@@ -222,10 +241,10 @@ npm run test:int
 
 | 명령 | 내용 |
 | --- | --- |
-| `npm run test:unit` | 컴포넌트 · 유틸 단위 테스트 |
-| `npm run test:int` | RLS(역할별) · 문의 RPC · 초기화 · API 통합 테스트 (로컬 Supabase, 위 순서 참고) |
+| `npm run test:unit` | 컴포넌트 · 유틸 단위 테스트 (관리자 예약 `lib/admin/visits.ts` · 시간 입력 · 포맷 포함) |
+| `npm run test:int` | RLS(역할별) · 문의 RPC · 초기화 · API · 액세스 토큰 훅 클레임 통합 테스트 (로컬 Supabase, 위 순서 참고) |
 | `npm run reset` | 데모 초기화 (`-- --credentials-only`: 데모 계정 정보만 복구) |
-| `npm run build && npm run test:e2e` | 공개 페이지 · 문의 제출 · 관리자(로그인, 목록, 상세, 데모 삭제 차단) E2E (포트 3100). `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
+| `npm run build && npm run test:e2e` | 공개 페이지 · 문의 제출 · 관리자(로그인, 목록, 상세, 데모 삭제 차단, 예약 관리) E2E (포트 3100). 예약 API는 `tests/e2e/fake-visit-api.mjs` 가짜 서버(포트 4100)로 대체하고 Playwright `webServer`가 함께 띄웁니다. `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
 
 지도 키(`NEXT_PUBLIC_NAVER_MAP_KEY`, `NEXT_PUBLIC_KAKAO_MAP_KEY`)는 선택입니다. 없으면 주소와 "지도 앱에서 길찾기" 링크가 대신 보입니다.
 
@@ -280,6 +299,7 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - [x] **1단계** — 공개 사이트 8페이지 이식, 시공실적 · FAQ · 숫자를 Supabase에서 읽기, RLS, CI
 - [x] **2단계** — 문의 접수 API(Route Handler · Zod · 요청 횟수 제한 · 허니팟) + 관리자 로그인 · 문의 관리, 역할별 RLS, 데모 계정 · 야간 초기화
 - [x] **방문 예약** — 별도 배포한 visit-booking-api 연동(CORS · 콜드 스타트 · 멱등성 키 · 매일 데모 초기화)
+- [x] **관리자 예약 관리** — 예약 목록 · 취소, 예약 시간 추가 · 삭제, Supabase 토큰을 API가 JWKS로 직접 검증하는 서비스 간 인증
 - [ ] **3단계** — 시공실적 CMS + 이미지 업로드 · 썸네일 처리, `updateTag`로 공개 페이지 즉시 갱신
 - [ ] **4단계** — FAQ · 사이트 설정 관리, 테스트 보강
 
