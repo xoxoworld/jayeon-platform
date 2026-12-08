@@ -54,10 +54,19 @@ test("shows today's notification summary", async ({ page }) => {
 });
 
 test("keeps the list when the summary fails", async ({ page }) => {
+  const summary = page.getByText("오늘 알림:");
+  // Control: without the failure the summary is there, so its absence below is meaningful.
+  await page.goto("/admin/visits");
+  await expect(bookingRow(page, "김민수")).toBeVisible();
+  await expect(summary).toBeVisible();
+
   await control({ failSummaryStatus: 503 });
   await page.goto("/admin/visits");
   await expect(bookingRow(page, "김민수")).toBeVisible();
-  await expect(page.getByText("오늘 알림:")).toHaveCount(0);
+  // Both Suspense boundaries stream on their own: let the page finish before asserting absence.
+  await page.waitForLoadState("networkidle");
+  await expect(summary).toHaveCount(0);
+  await expect(bookingRow(page, "박준호")).toBeVisible();
 });
 
 test("cancels after a second confirming click", async ({ page }) => {
