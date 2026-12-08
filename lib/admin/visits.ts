@@ -30,7 +30,8 @@ export type AdminSlot = {
 const TIMEOUT_MS = 75_000;
 
 export function visitApiUrl(): string | null {
-  return process.env.VISIT_API_URL ?? process.env.NEXT_PUBLIC_VISIT_API_URL ?? null;
+  const clean = (v: string | undefined) => (v ?? "").trim().replace(/\/+$/, "");
+  return clean(process.env.VISIT_API_URL) || clean(process.env.NEXT_PUBLIC_VISIT_API_URL) || null;
 }
 
 export function createVisitAdmin(baseUrl: string, token: string) {
@@ -72,14 +73,17 @@ export function createVisitAdmin(baseUrl: string, token: string) {
   };
 }
 
-/** Admin gate + Supabase access token. null when no API URL is configured. */
+/**
+ * Admin gate + Supabase access token. null ONLY when no API URL is configured.
+ * A session without an access_token throws VisitApiError(401) so callers show the relogin notice.
+ */
 export async function getVisitAdmin(): Promise<ReturnType<typeof createVisitAdmin> | null> {
   const { supabase } = await requireAdmin();
   const baseUrl = visitApiUrl();
   if (!baseUrl) return null;
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) return null;
+  if (!token) throw new VisitApiError(401, "UNAUTHORIZED", "로그인이 필요합니다.");
   return createVisitAdmin(baseUrl, token);
 }
 

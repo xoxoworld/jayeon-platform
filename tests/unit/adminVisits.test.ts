@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VisitApiError } from "@/lib/visit/api";
-import { adminVisitMessage, createVisitAdmin } from "@/lib/admin/visits";
+import { adminVisitMessage, createVisitAdmin, getVisitAdmin, visitApiUrl } from "@/lib/admin/visits";
+
+const session = vi.hoisted(() => ({ current: null as { access_token: string } | null }));
+vi.mock("@/lib/auth/admin", () => ({
+  requireAdmin: async () => ({ supabase: { auth: { getSession: async () => ({ data: { session: session.current } }) } } }),
+}));
 
 const BASE = "https://api.test";
 const fetchMock = vi.fn();
@@ -67,5 +72,33 @@ describe("adminVisitMessage", () => {
     [e(422, "SLOT_IN_PAST"), { kind: "message", text: "API 메시지" }],
   ])("maps %j", (err, expected) => {
     expect(adminVisitMessage(err)).toEqual(expected);
+  });
+});
+
+describe("visitApiUrl", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("ignores a blank VISIT_API_URL and strips trailing slashes", () => {
+    vi.stubEnv("VISIT_API_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_VISIT_API_URL", "https://api.test/");
+    expect(visitApiUrl()).toBe("https://api.test");
+  });
+  it("is null when nothing is set", () => {
+    vi.stubEnv("VISIT_API_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_VISIT_API_URL", "");
+    expect(visitApiUrl()).toBeNull();
+  });
+});
+
+describe("getVisitAdmin", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("rejects with 401 when the session has no access_token", async () => {
+    vi.stubEnv("VISIT_API_URL", "https://api.test");
+    session.current = null;
+    await expect(getVisitAdmin()).rejects.toMatchObject({ status: 401, code: "UNAUTHORIZED" });
+  });
+  it("returns null when the URL is not configured", async () => {
+    vi.stubEnv("VISIT_API_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_VISIT_API_URL", "");
+    expect(await getVisitAdmin()).toBeNull();
   });
 });
