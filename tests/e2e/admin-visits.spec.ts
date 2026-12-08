@@ -1,0 +1,76 @@
+import { expect, test, type Page } from "@playwright/test";
+import { loginAsDemo } from "./helpers";
+
+// The Next server calls the visit API, so page.route can't mock it: playwright.config.ts starts
+// tests/e2e/fake-visit-api.mjs and points VISIT_API_URL at it.
+const FAKE_API = "http://localhost:4100";
+
+async function control(body: { delayMs?: number; failStatus?: number; reset?: true }) {
+  const res = await fetch(`${FAKE_API}/__control`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  expect(res.ok).toBe(true);
+}
+
+// One fake API shared by every test in this file: run them one at a time, in order.
+test.describe.configure({ mode: "default" });
+
+test.beforeEach(async ({ page }) => {
+  await control({ reset: true });
+  await loginAsDemo(page);
+});
+
+const bookingRow = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
+
+test("lists bookings in KST with a demo note", async ({ page }) => {
+  await page.getByRole("navigation", { name: "관리자 메뉴" }).getByRole("link", { name: "방문 예약" }).click();
+  await expect(page).toHaveURL(/\/admin\/visits$/);
+  await expect(page.getByRole("heading", { level: 1, name: "방문 예약" })).toBeVisible();
+  await expect(page.getByText("데모 계정은 시드 예약만 보입니다. 매일 04:00에 초기화됩니다")).toBeVisible();
+  // 2026-12-10T01:00:00Z is 10:00 on Thursday in Seoul.
+  await expect(bookingRow(page, "김민수")).toContainText("12/10(목) 10:00");
+  await expect(bookingRow(page, "정우진")).toContainText("취소됨");
+});
+
+test("cancels after a second confirming click", async ({ page }) => {
+  await page.goto("/admin/visits");
+  const row = bookingRow(page, "이서연");
+  await expect(row).toContainText("확정");
+  await row.getByRole("button", { name: "취소", exact: true }).click();
+  const confirm = row.getByRole("button", { name: "정말 취소" });
+  await expect(confirm).toBeVisible();
+  await confirm.click();
+  await expect(row).toContainText("취소됨");
+  await expect(row.getByRole("button")).toHaveCount(0);
+});
+
+test("shows the wake-up message while the API is slow", async ({ page }) => {
+  await control({ delayMs: 5000 });
+  // "commit": don't wait for the streamed page to finish, or the fallback is already gone.
+  await page.goto("/admin/visits", { waitUntil: "commit" });
+  await expect(page.getByText("예약 서버를 깨우는 중입니다 (최대 1분)")).toBeVisible();
+  await expect(bookingRow(page, "김민수")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("예약 서버를 깨우는 중입니다 (최대 1분)")).toHaveCount(0);
+});
+
+test("offers retry when the API fails", async ({ page }) => {
+  await control({ failStatus: 503 });
+  await page.goto("/admin/visits");
+  const retry = page.getByRole("link", { name: "다시 시도" });
+  await expect(retry).toBeVisible();
+  await expect(bookingRow(page, "김민수")).toHaveCount(0);
+  await control({ reset: true });
+  await retry.click();
+  await expect(bookingRow(page, "김민수")).toBeVisible();
+});
+
+test("asks to log in again on 401", async ({ page }) => {
+  await control({ failStatus: 401 });
+  await page.goto("/admin/visits");
+  const notice = page.getByRole("alert").filter({ hasText: "로그인이 만료되었습니다" });
+  await expect(notice).toBeVisible();
+  await notice.getByRole("button", { name: "로그아웃" }).click();
+  await expect(page).toHaveURL(/\/admin\/login/);
+});
