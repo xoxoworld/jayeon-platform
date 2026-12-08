@@ -242,3 +242,45 @@
   &__meta { margin-top: 6px; font-size: 12px; color: $c-gray; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+// ── visits ──────────────────────────────────────────────────────
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  a {
+    padding: 6px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    background: $c-white;
+    border: 1px solid $c-line;
+    border-radius: 999px;
+    &:hover { border-color: $c-primary; color: $c-primary; }
+    &[aria-current="page"] { color: $c-white; background: $c-primary; border-color: $c-primary; }
+  }
+}
+.admin-note { margin-bottom: 16px; padding: 10px 14px; font-size: 14px; color: #8a5a00; background: #fff6e0; border-radius: 6px; }
+.admin-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; p { flex: 1; } }
+.admin-status--confirmed { color: $c-primary-dk; background: #e2f2e5; }
+.admin-status--cancelled { color: $c-gray; background: #eee; }
+.admin-table__sub { display: block; margin-top: 4px; font-size: 12px; color: $c-gray; }
+.admin-cancel { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.admin-cancel__error { font-size: 12px; color: #a12a2a; }
+.admin-slot-form {
+  .admin-alert, &__ok { flex-basis: 100%; }
+  &__ok { font-size: 14px; color: $c-primary-dk; }
+}
+.admin-slot-days { display: flex; flex-direction: column; gap: 20px; }
+.admin-slot-day {
+  h2 { margin-bottom: 8px; font-size: 15px; font-weight: 700; color: $c-black; }
+  ul { display: flex; flex-wrap: wrap; gap: 8px; }
+}
+.admin-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: $c-white;
+  border: 1px solid $c-line;
+  border-radius: 8px;
+}

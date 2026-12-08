@@ -15,7 +15,7 @@ export class VisitApiError extends Error {
   }
 }
 
-async function request(url: string, init: RequestInit, timeoutMs?: number): Promise<Response> {
+export async function request(url: string, init: RequestInit, timeoutMs?: number): Promise<Response> {
   const signals = [init.signal, timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined].filter((s): s is AbortSignal => !!s);
   try {
     return await fetch(url, { ...init, signal: signals.length ? AbortSignal.any(signals) : undefined });
@@ -28,7 +28,7 @@ async function request(url: string, init: RequestInit, timeoutMs?: number): Prom
   }
 }
 
-async function fail(res: Response): Promise<never> {
+export async function fail(res: Response): Promise<never> {
   const body = await res.json().catch(() => null);
   const e = body?.error;
   const err = new VisitApiError(res.status, e?.code ?? "UNKNOWN", e?.message ?? `HTTP ${res.status}`);
