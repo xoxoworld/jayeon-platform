@@ -5,7 +5,7 @@ import { loginAsDemo } from "./helpers";
 // tests/e2e/fake-visit-api.mjs and points VISIT_API_URL at it.
 const FAKE_API = "http://localhost:4100";
 
-async function control(body: { delayMs?: number; failStatus?: number; reset?: true }) {
+async function control(body: { delayMs?: number; failStatus?: number; failAddStatus?: number; reset?: true }) {
   const res = await fetch(`${FAKE_API}/__control`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -73,4 +73,41 @@ test("asks to log in again on 401", async ({ page }) => {
   await expect(notice).toBeVisible();
   await notice.getByRole("button", { name: "로그아웃" }).click();
   await expect(page).toHaveURL(/\/admin\/login/);
+});
+
+test("adds and deletes a demo slot", async ({ page }) => {
+  await page.goto("/admin/visits");
+  await page.getByRole("navigation", { name: "예약 화면" }).getByRole("link", { name: "시간 관리" }).click();
+  await expect(page).toHaveURL(/\/admin\/visits\/slots$/);
+
+  await page.getByLabel("날짜").fill("2027-03-15");
+  await page.getByLabel("시작 시각").fill("10:00");
+  await page.getByLabel("길이").selectOption("60");
+  await page.getByRole("button", { name: "추가" }).click();
+  await expect(page.getByText("시간 1개를 추가했습니다.")).toBeVisible();
+
+  // Grouped by KST date; the new slot is a demo slot, so the demo account may delete it.
+  const day = page.getByRole("region", { name: /2027-03-15/ });
+  const slot = day.getByRole("listitem").filter({ hasText: "10:00–11:00" });
+  await expect(slot).toContainText("비어 있음");
+  await slot.getByRole("button", { name: "삭제", exact: true }).click();
+  await slot.getByRole("button", { name: "정말 삭제" }).click();
+  await expect(page.getByRole("region", { name: /2027-03-15/ })).toHaveCount(0);
+});
+
+test("hides delete on admin slots for the demo account", async ({ page }) => {
+  await page.goto("/admin/visits/slots");
+  // Seed slots are source "admin" (some booked, some empty): none of them get a delete button.
+  await expect(page.getByText("비어 있음").first()).toBeVisible();
+  await expect(page.getByText("예약됨").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "삭제" })).toHaveCount(0);
+});
+
+test("shows the API message when the demo quota is hit", async ({ page }) => {
+  await page.goto("/admin/visits/slots");
+  await control({ failAddStatus: 429 });
+  await page.getByLabel("날짜").fill("2027-03-16");
+  await page.getByLabel("시작 시각").fill("10:00");
+  await page.getByRole("button", { name: "추가" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "데모 계정은 시간을 최대 20개까지만 추가할 수 있습니다." })).toBeVisible();
 });

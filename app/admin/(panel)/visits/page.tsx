@@ -32,6 +32,12 @@ export default async function VisitsPage(props: PageProps<"/admin/visits">) {
   return (
     <>
       <h1 className="admin-title">방문 예약</h1>
+      <nav className="admin-tabs" aria-label="예약 화면">
+        <Link href="/admin/visits" aria-current="page">
+          예약 목록
+        </Link>
+        <Link href="/admin/visits/slots">시간 관리</Link>
+      </nav>
       <nav className="admin-tabs" aria-label="예약 상태">
         {FILTERS.map((f) => (
           <Link key={f.label} href={listHref(f.status)} aria-current={f.status === status ? "page" : undefined}>
