@@ -3,8 +3,9 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth/admin";
-import { adminVisitMessage, getVisitAdmin, type AdminBooking } from "@/lib/admin/visits";
+import { adminVisitMessage, getVisitAdmin, type AdminBooking, type NotificationSummary as Summary } from "@/lib/admin/visits";
 import { VisitApiNotice } from "@/components/admin/VisitApiNotice";
+import { NotificationSummary } from "@/components/admin/NotificationSummary";
 import { VisitBookingTable } from "@/components/admin/VisitBookingTable";
 
 export const maxDuration = 90; // the visit API may be waking up (Render cold start, up to ~1 min)
@@ -49,15 +50,34 @@ export default async function VisitsPage(props: PageProps<"/admin/visits">) {
       </nav>
       {profile.role === "demo" && (
         <p className="admin-note" role="note">
-          데모 계정은 시드 예약만 보입니다. 매일 04:00에 초기화됩니다
+          데모 계정은 시드 예약만 보입니다. 매일 04:00에 초기화됩니다 · 알림 상태는 예시입니다
         </p>
       )}
+      {/* Its own Suspense and try/catch: a failing summary hides only itself, never the list. */}
+      <Suspense>
+        <TodaySummary />
+      </Suspense>
       {/* The API may be asleep (Render free plan wakes in about a minute): stream the list in. */}
       <Suspense key={`${status}:${cursor}`} fallback={<p className="admin-loading">예약 서버를 깨우는 중입니다 (최대 1분)</p>}>
         <BookingList status={status} cursor={cursor} />
       </Suspense>
     </>
   );
+}
+
+async function loadSummary(): Promise<Summary | null> {
+  try {
+    const api = await getVisitAdmin();
+    return api ? await api.notificationSummary() : null;
+  } catch (err) {
+    unstable_rethrow(err);
+    return null; // a failing summary only hides itself
+  }
+}
+
+async function TodaySummary() {
+  const summary = await loadSummary();
+  return summary ? <NotificationSummary summary={summary} /> : null;
 }
 
 type Loaded =

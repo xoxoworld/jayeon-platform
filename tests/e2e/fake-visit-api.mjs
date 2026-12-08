@@ -2,10 +2,11 @@
 // The Next server calls the API (page.route can't reach it), so playwright.config.ts starts this
 // and points VISIT_API_URL here. It checks that a bearer token is present, not what it says.
 //
-// Test control: POST /__control { delayMs?: number; failStatus?: number; failAddStatus?: number; reset?: true }
+// Test control: POST /__control { delayMs?: number; failStatus?: number; failAddStatus?: number; failSummaryStatus?: number; reset?: true }
 //   delayMs       — wait before answering every /admin request (sleeping Render instance)
 //   failStatus    — answer every /admin request with this status and an API-shaped error body
 //   failAddStatus — same, but only for POST /admin/slots (e.g. 429 DEMO_QUOTA while the slot list still loads)
+//   failSummaryStatus — same, but only for GET /admin/notifications/summary (the list must still load)
 //   reset      — restore the data and clear delayMs / failStatus (applied before the other fields)
 import { createServer } from "node:http";
 
@@ -27,11 +28,11 @@ const ERRORS = {
  * now..+14 days window on any date. `day` is the offset in days; tests derive the expected label the same way.
  */
 const SEED = [
-  { customerName: "김민수", phone: "010-0000-0001", address: "경기도 화성시 동탄대로 100", memo: "창고 지붕 누수", day: 1 },
-  { customerName: "이서연", phone: "010-0000-0002", address: "경기도 평택시 중앙로 25", memo: null, day: 2 },
-  { customerName: "박준호", phone: "010-0000-0003", address: "충청남도 천안시 서북구 공원로 8", memo: "외벽 균열 확인 요청", day: 4 },
-  { customerName: "최지은", phone: "010-0000-0004", address: "경기도 안성시 시청길 3", memo: "공장 증축 견적", day: 5 },
-  { customerName: "정우진", phone: "010-0000-0005", address: "경기도 오산시 오산로 77", memo: "일정이 바뀌어 취소", day: 6, cancelled: true },
+  { customerName: "김민수", phone: "010-0000-0001", address: "경기도 화성시 동탄대로 100", memo: "창고 지붕 누수", day: 1, notification: { status: "sent", attempts: 1 } },
+  { customerName: "이서연", phone: "010-0000-0002", address: "경기도 평택시 중앙로 25", memo: null, day: 2, notification: { status: "sent", attempts: 1 } },
+  { customerName: "박준호", phone: "010-0000-0003", address: "충청남도 천안시 서북구 공원로 8", memo: "외벽 균열 확인 요청", day: 4, notification: { status: "pending", attempts: 2, lastError: "503 Service Unavailable" } },
+  { customerName: "최지은", phone: "010-0000-0004", address: "경기도 안성시 시청길 3", memo: "공장 증축 견적", day: 5, notification: { status: "failed", attempts: 1, lastError: "422 validation_error" } },
+  { customerName: "정우진", phone: "010-0000-0005", address: "경기도 오산시 오산로 77", memo: "일정이 바뀌어 취소", day: 6, cancelled: true, notification: { status: "sent", attempts: 1 } },
 ];
 
 /** 01:00Z on the KST calendar date `days` from now (10:00 KST), or `hourUtc` o'clock UTC. */
@@ -61,6 +62,12 @@ function reset() {
       cancelledAt: s.cancelled ? "2026-12-08T05:02:00.000Z" : null,
       source: "seed",
       cancelledBy: null,
+      notification: {
+        status: s.notification.status,
+        attempts: s.notification.attempts,
+        lastError: s.notification.lastError ?? null,
+        sentAt: s.notification.status === "sent" ? "2026-12-08T00:00:05.000Z" : null,
+      },
     });
   });
   // A few empty slots from tomorrow (KST 13:00 = 04:00Z), so the slot screen has something deletable.
@@ -68,7 +75,7 @@ function reset() {
     const startsAt = kstDayAt(day, 4);
     slots.push({ id: ++slotId, startsAt, endsAt: new Date(Date.parse(startsAt) + HOUR).toISOString(), source: "admin" });
   }
-  state = { slots, bookings, nextSlotId: slotId + 1, delayMs: 0, failStatus: 0, failAddStatus: 0 };
+  state = { slots, bookings, nextSlotId: slotId + 1, delayMs: 0, failStatus: 0, failAddStatus: 0, failSummaryStatus: 0 };
 }
 reset();
 
@@ -119,6 +126,10 @@ async function admin(req, res, url) {
       items: items.map(withSlot),
       nextCursor: rows.length > PAGE_SIZE ? encodeCursor(items.at(-1).id) : null,
     });
+  }
+  if (req.method === "GET" && path === "/admin/notifications/summary") {
+    if (state.failSummaryStatus) return error(res, state.failSummaryStatus);
+    return send(res, 200, { enabled: true, dailyCap: 50, today: { sent: 3, pending: 1, failed: 1, skipped: 0 }, remainingToday: 47 });
   }
   let m = path.match(/^\/admin\/bookings\/(\d+)\/cancel$/);
   if (req.method === "POST" && m) {
@@ -184,7 +195,13 @@ createServer(async (req, res) => {
       if (body.delayMs !== undefined) state.delayMs = Number(body.delayMs) || 0;
       if (body.failStatus !== undefined) state.failStatus = Number(body.failStatus) || 0;
       if (body.failAddStatus !== undefined) state.failAddStatus = Number(body.failAddStatus) || 0;
-      return send(res, 200, { delayMs: state.delayMs, failStatus: state.failStatus, failAddStatus: state.failAddStatus });
+      if (body.failSummaryStatus !== undefined) state.failSummaryStatus = Number(body.failSummaryStatus) || 0;
+      return send(res, 200, {
+        delayMs: state.delayMs,
+        failStatus: state.failStatus,
+        failAddStatus: state.failAddStatus,
+        failSummaryStatus: state.failSummaryStatus,
+      });
     }
     if (!url.pathname.startsWith("/admin/")) return error(res, 404);
     if (state.delayMs) await new Promise((r) => setTimeout(r, state.delayMs));
