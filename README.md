@@ -95,10 +95,10 @@ flowchart LR
 
 - **토큰 서명은 API가 공개키로 확인합니다.** 발급자는 `<SUPABASE_URL>/auth/v1`, audience는 `authenticated`이고, 공개키는 Supabase의 JWKS에서 받습니다. 그래서 API에는 비밀 키 없이 `SUPABASE_URL`만 있으면 됩니다.
 - **역할은 토큰의 `app_role` 클레임으로 전달합니다.** Supabase Custom Access Token Hook(`public.custom_access_token_hook`, 마이그레이션 `20261210000001_access_token_hook.sql`)이 `profiles.role`을 토큰에 넣습니다.
-- **데모 계정은 시드 예약만 보고 취소합니다.** 시간은 데모 시간으로 최대 20개까지 추가할 수 있고, 본인이 만든 시간만 지울 수 있습니다. 실제 방문자의 예약은 보이지 않으며, 매일 04:00(KST)에 API의 예약 작업이 시드 예약 5건(1건 취소됨) 상태로 되돌립니다.
+- **데모 계정은 시드 예약만 보고 취소합니다.** 미래의 데모 시간은 20개까지 추가할 수 있고, 데모 계정이 만든 시간만 지울 수 있습니다. 실제 방문자의 예약은 보이지 않으며, 매일 04:00(KST)에 API 저장소의 GitHub Actions 작업이 시드 예약 5건(1건 취소됨) 상태로 되돌립니다.
 - **API가 잠들어 있으면** "예약 서버를 깨우는 중입니다 (최대 1분)"을 보여주고, 실패하면 다시 시도하거나 다시 로그인하라는 안내를 띄웁니다.
 - 서버 전용 환경 변수 `VISIT_API_URL`로 API 주소를 지정합니다(없으면 `NEXT_PUBLIC_VISIT_API_URL`).
-- **배포할 때**: 마이그레이션(`npx supabase db push`)을 먼저 적용한 뒤 Supabase 대시보드 → Authentication → Hooks → Customize Access Token (JWT) Claims → Postgres → `public.custom_access_token_hook`을 켜야 합니다. 훅을 켜기 전에 발급된 토큰에는 `app_role`이 없습니다. API(Render)에는 `SUPABASE_URL`이 필요합니다.
+- **배포할 때**: 마이그레이션(`npx supabase db push`)을 먼저 적용한 뒤 Supabase 대시보드 → Authentication → Hooks → Customize Access Token (JWT) Claims → Postgres → `public.custom_access_token_hook`을 켜야 합니다. 훅을 켜기 전에 발급된 토큰에는 `app_role`이 없습니다. API(Render)에는 `SUPABASE_URL`이 필요합니다. 잠든 API를 깨우는 동안 서버 함수가 끊기지 않도록 `/admin/visits`와 `/admin/visits/slots` 페이지에 `maxDuration = 90`(초)을 설정했습니다(Vercel 함수 시간 제한은 이 값 이상이어야 합니다).
 
 ### 권한 (RLS)
 
