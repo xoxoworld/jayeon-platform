@@ -14,6 +14,49 @@
 
 ---
 
+## 전체 구조
+
+```mermaid
+flowchart LR
+  Visitor(["방문자"])
+  Staff(["직원 · 관리자"])
+
+  subgraph Vercel["Vercel · Next.js 16"]
+    Public["공개 페이지<br/>시공실적 · FAQ · 회사 소개"]
+    Inquiry["견적문의 API<br/>Zod · 허니팟 · 횟수 제한"]
+    Admin["관리자 화면<br/>문의 관리 · 방문 예약 관리"]
+  end
+
+  subgraph Supabase["Supabase"]
+    Auth["Auth<br/>JWT 발급 (ES256)<br/>+ app_role 훅"]
+    PG[("Postgres + RLS<br/>owner · staff · demo")]
+  end
+
+  subgraph Render["Render + Neon"]
+    API["visit-booking-api<br/>Express 5"]
+    Neon[("PostgreSQL<br/>예약 · 예약 가능 시간")]
+  end
+
+  Visitor --> Public --> PG
+  Visitor -->|"문의 작성"| Inquiry --> PG
+  Visitor -->|"방문 예약 (CORS)"| API
+  Staff -->|"로그인"| Auth
+  Staff --> Admin -->|"사용자 세션"| PG
+  Admin -->|"Bearer 토큰 전달"| API
+  API -.->|"JWKS로 서명 검증"| Auth
+  API --> Neon
+```
+
+| 흐름 | 핵심 |
+| --- | --- |
+| 공개 페이지 | 쿠키 없는 anon 클라이언트 + `"use cache"`, 권한은 RLS |
+| 견적문의 | Route Handler → DB 함수 한 트랜잭션에서 횟수 제한과 저장 |
+| 관리자 | 직원 세션으로만 조회 · 변경, 역할별 권한은 RLS와 컬럼 권한이 강제 |
+| 방문 예약 | 브라우저가 API를 직접 호출, 멱등성 키로 재시도 시 중복 예약 방지 |
+| 관리자 예약 관리 | 서버가 Supabase 토큰을 API로 전달, API는 공개키(JWKS)로 검증 — 공유 비밀값 없음 |
+
+모든 저장소는 GitHub Actions에서 단위 · 통합(실제 DB) · E2E 테스트를 돌리고, 공개 데모는 매일 새벽 자동으로 초기화됩니다.
+
 ## 왜 만들었나
 
 원본 사이트는 정적 사이트라서 운영할 때 세 가지가 불편했습니다.
@@ -98,7 +141,7 @@ flowchart LR
 - **데모 계정은 시드 예약만 보고 취소합니다.** 미래의 데모 시간은 20개까지 추가할 수 있고, 데모 계정이 만든 시간만 지울 수 있습니다. 실제 방문자의 예약은 보이지 않으며, 매일 04:00(KST)에 API 저장소의 GitHub Actions 작업이 시드 예약 5건(1건 취소됨) 상태로 되돌립니다.
 - **API가 잠들어 있으면** "예약 서버를 깨우는 중입니다 (최대 1분)"을 보여주고, 실패하면 다시 시도하거나 다시 로그인하라는 안내를 띄웁니다.
 - 서버 전용 환경 변수 `VISIT_API_URL`로 API 주소를 지정합니다(없으면 `NEXT_PUBLIC_VISIT_API_URL`).
-- **배포할 때**: 마이그레이션(`npx supabase db push`)을 먼저 적용한 뒤 Supabase 대시보드 → Authentication → Hooks → Customize Access Token (JWT) Claims → Postgres → `public.custom_access_token_hook`을 켜야 합니다. 훅을 켜기 전에 발급된 토큰에는 `app_role`이 없습니다. API(Render)에는 `SUPABASE_URL`이 필요합니다. 잠든 API를 깨우는 동안 서버 함수가 끊기지 않도록 `/admin/visits`와 `/admin/visits/slots` 페이지에 `maxDuration = 90`(초)을 설정했습니다(Vercel 함수 시간 제한은 이 값 이상이어야 합니다).
+- **배포할 때**: 마이그레이션(`npx supabase login` 후 `npx supabase db push --remote`, `--remote`가 없으면 로컬 DB에 적용됩니다)을 먼저 적용한 뒤 Supabase 대시보드 → Authentication → Hooks → Customize Access Token (JWT) Claims → Postgres → `public.custom_access_token_hook`을 켜야 합니다. 훅을 켜기 전에 발급된 토큰에는 `app_role`이 없습니다. API(Render)에는 `SUPABASE_URL`이 필요합니다. 잠든 API를 깨우는 동안 서버 함수가 끊기지 않도록 `/admin/visits`와 `/admin/visits/slots` 페이지에 `maxDuration = 90`(초)을 설정했습니다(Vercel 함수 시간 제한은 이 값 이상이어야 합니다).
 
 ### 권한 (RLS)
 
