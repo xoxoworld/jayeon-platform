@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { formatKstVisit } from "../../lib/admin/format";
 import { loginAsDemo } from "./helpers";
 
 // The Next server calls the visit API, so page.route can't mock it: playwright.config.ts starts
@@ -29,8 +30,11 @@ test("lists bookings in KST with a demo note", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/visits$/);
   await expect(page.getByRole("heading", { level: 1, name: "방문 예약" })).toBeVisible();
   await expect(page.getByText("데모 계정은 시드 예약만 보입니다. 매일 04:00에 초기화됩니다")).toBeVisible();
-  // 2026-12-10T01:00:00Z is 10:00 on Thursday in Seoul.
-  await expect(bookingRow(page, "김민수")).toContainText("12/10(목) 10:00");
+  // The fake seeds 김민수 at 01:00Z (10:00 in Seoul) on tomorrow's KST date; format it the way the page does.
+  const first = new Date(Date.now() + 9 * 3_600_000);
+  const expected = formatKstVisit(new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), first.getUTCDate() + 1, 1)).toISOString());
+  expect(expected).toMatch(/ 10:00$/);
+  await expect(bookingRow(page, "김민수")).toContainText(expected);
   await expect(bookingRow(page, "정우진")).toContainText("취소됨");
 });
 

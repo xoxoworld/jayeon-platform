@@ -22,14 +22,23 @@ const ERRORS = {
   429: ["DEMO_QUOTA", "데모 계정은 시간을 최대 20개까지만 추가할 수 있습니다."],
 };
 
-/** Seed bookings at fixed times (10:00 KST = 01:00Z) so tests can assert the KST text. */
+/**
+ * Seed bookings at 10:00 KST (= 01:00Z) on days 1..6 after today (KST), so they stay inside the API's
+ * now..+14 days window on any date. `day` is the offset in days; tests derive the expected label the same way.
+ */
 const SEED = [
-  { customerName: "김민수", phone: "010-0000-0001", address: "경기도 화성시 동탄대로 100", memo: "창고 지붕 누수", startsAt: "2026-12-10T01:00:00.000Z" },
-  { customerName: "이서연", phone: "010-0000-0002", address: "경기도 평택시 중앙로 25", memo: null, startsAt: "2026-12-11T01:00:00.000Z" },
-  { customerName: "박준호", phone: "010-0000-0003", address: "충청남도 천안시 서북구 공원로 8", memo: "외벽 균열 확인 요청", startsAt: "2026-12-14T01:00:00.000Z" },
-  { customerName: "최지은", phone: "010-0000-0004", address: "경기도 안성시 시청길 3", memo: "공장 증축 견적", startsAt: "2026-12-15T01:00:00.000Z" },
-  { customerName: "정우진", phone: "010-0000-0005", address: "경기도 오산시 오산로 77", memo: "일정이 바뀌어 취소", startsAt: "2026-12-16T01:00:00.000Z", cancelled: true },
+  { customerName: "김민수", phone: "010-0000-0001", address: "경기도 화성시 동탄대로 100", memo: "창고 지붕 누수", day: 1 },
+  { customerName: "이서연", phone: "010-0000-0002", address: "경기도 평택시 중앙로 25", memo: null, day: 2 },
+  { customerName: "박준호", phone: "010-0000-0003", address: "충청남도 천안시 서북구 공원로 8", memo: "외벽 균열 확인 요청", day: 4 },
+  { customerName: "최지은", phone: "010-0000-0004", address: "경기도 안성시 시청길 3", memo: "공장 증축 견적", day: 5 },
+  { customerName: "정우진", phone: "010-0000-0005", address: "경기도 오산시 오산로 77", memo: "일정이 바뀌어 취소", day: 6, cancelled: true },
 ];
+
+/** 01:00Z on the KST calendar date `days` from now (10:00 KST), or `hourUtc` o'clock UTC. */
+const kstDayAt = (days, hourUtc = 1) => {
+  const k = new Date(Date.now() + 9 * HOUR);
+  return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() + days, hourUtc)).toISOString();
+};
 
 let state;
 function reset() {
@@ -37,7 +46,8 @@ function reset() {
   const bookings = [];
   let slotId = 0;
   SEED.forEach((s, i) => {
-    const slot = { id: ++slotId, startsAt: s.startsAt, endsAt: new Date(Date.parse(s.startsAt) + HOUR).toISOString(), source: "admin" };
+    const startsAt = kstDayAt(s.day);
+    const slot = { id: ++slotId, startsAt, endsAt: new Date(Date.parse(startsAt) + HOUR).toISOString(), source: "admin" };
     slots.push(slot);
     bookings.push({
       id: i + 1,
@@ -54,10 +64,9 @@ function reset() {
     });
   });
   // A few empty slots from tomorrow (KST 13:00 = 04:00Z), so the slot screen has something deletable.
-  const today = new Date();
   for (let day = 1; day <= 3; day++) {
-    const start = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + day, 4);
-    slots.push({ id: ++slotId, startsAt: new Date(start).toISOString(), endsAt: new Date(start + HOUR).toISOString(), source: "admin" });
+    const startsAt = kstDayAt(day, 4);
+    slots.push({ id: ++slotId, startsAt, endsAt: new Date(Date.parse(startsAt) + HOUR).toISOString(), source: "admin" });
   }
   state = { slots, bookings, nextSlotId: slotId + 1, delayMs: 0, failStatus: 0, failAddStatus: 0 };
 }
