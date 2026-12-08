@@ -2,9 +2,10 @@
 // The Next server calls the API (page.route can't reach it), so playwright.config.ts starts this
 // and points VISIT_API_URL here. It checks that a bearer token is present, not what it says.
 //
-// Test control: POST /__control { delayMs?: number; failStatus?: number; reset?: true }
-//   delayMs    — wait before answering every /admin request (sleeping Render instance)
-//   failStatus — answer every /admin request with this status and an API-shaped error body
+// Test control: POST /__control { delayMs?: number; failStatus?: number; failAddStatus?: number; reset?: true }
+//   delayMs       — wait before answering every /admin request (sleeping Render instance)
+//   failStatus    — answer every /admin request with this status and an API-shaped error body
+//   failAddStatus — same, but only for POST /admin/slots (e.g. 429 DEMO_QUOTA while the slot list still loads)
 //   reset      — restore the data and clear delayMs / failStatus (applied before the other fields)
 import { createServer } from "node:http";
 
@@ -58,7 +59,7 @@ function reset() {
     const start = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + day, 4);
     slots.push({ id: ++slotId, startsAt: new Date(start).toISOString(), endsAt: new Date(start + HOUR).toISOString(), source: "admin" });
   }
-  state = { slots, bookings, nextSlotId: slotId + 1, delayMs: 0, failStatus: 0 };
+  state = { slots, bookings, nextSlotId: slotId + 1, delayMs: 0, failStatus: 0, failAddStatus: 0 };
 }
 reset();
 
@@ -133,6 +134,7 @@ async function admin(req, res, url) {
     return send(res, 200, { items });
   }
   if (req.method === "POST" && path === "/admin/slots") {
+    if (state.failAddStatus) return error(res, state.failAddStatus);
     const body = await readJson(req);
     const slots = body?.slots;
     if (!Array.isArray(slots) || !slots.length || slots.some((s) => !Date.parse(s?.startsAt) || !Date.parse(s?.endsAt))) {
@@ -168,7 +170,8 @@ createServer(async (req, res) => {
       if (body.reset) reset();
       if (body.delayMs !== undefined) state.delayMs = Number(body.delayMs) || 0;
       if (body.failStatus !== undefined) state.failStatus = Number(body.failStatus) || 0;
-      return send(res, 200, { delayMs: state.delayMs, failStatus: state.failStatus });
+      if (body.failAddStatus !== undefined) state.failAddStatus = Number(body.failAddStatus) || 0;
+      return send(res, 200, { delayMs: state.delayMs, failStatus: state.failStatus, failAddStatus: state.failAddStatus });
     }
     if (!url.pathname.startsWith("/admin/")) return error(res, 404);
     if (state.delayMs) await new Promise((r) => setTimeout(r, state.delayMs));
