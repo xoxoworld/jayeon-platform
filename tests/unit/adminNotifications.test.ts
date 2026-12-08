@@ -15,14 +15,21 @@ describe("notificationLabel", () => {
   });
   it("pending and sending with no attempts are waiting", () => {
     expect(notificationLabel(n({ status: "pending" }))).toEqual({ text: "대기", detail: null });
-    expect(notificationLabel(n({ status: "sending" }))).toEqual({ text: "대기", detail: null });
+    expect(notificationLabel(n({ status: "sending", attempts: 1 }))).toEqual({ text: "대기", detail: null });
   });
   it("pending and sending after attempts are retries with the last error", () => {
     expect(notificationLabel(n({ status: "pending", attempts: 2, lastError: "503 Service Unavailable" }))).toEqual({
       text: "재시도 2회",
       detail: "503 Service Unavailable",
     });
-    expect(notificationLabel(n({ status: "sending", attempts: 1, lastError: null }))).toEqual({ text: "재시도 1회", detail: null });
+    expect(notificationLabel(n({ status: "pending", attempts: 1 }))).toEqual({ text: "재시도 1회", detail: null });
+  });
+  it("sending counts its own in-flight try, so attempts minus one are retries", () => {
+    expect(notificationLabel(n({ status: "sending", attempts: 1 }))).toEqual({ text: "대기", detail: null });
+    expect(notificationLabel(n({ status: "sending", attempts: 3, lastError: "503 Service Unavailable" }))).toEqual({
+      text: "재시도 2회",
+      detail: "503 Service Unavailable",
+    });
   });
   it("failed shows the last error", () => {
     expect(notificationLabel(n({ status: "failed", attempts: 5, lastError: "MAX_ATTEMPTS" }))).toEqual({ text: "실패", detail: "MAX_ATTEMPTS" });

@@ -24,7 +24,11 @@ export function notificationLabel(n: AdminNotification | null): { text: string; 
         ? { text: "건너뜀(하루 상한)", detail: null }
         : { text: "건너뜀", detail: n.lastError };
     default:
-      return n.attempts >= 1 ? { text: `재시도 ${n.attempts}회`, detail: n.lastError } : { text: "대기", detail: null };
+      {
+        // A claim increments attempts, so an in-flight send has already counted its own try.
+        const retries = n.status === "sending" ? n.attempts - 1 : n.attempts;
+        return retries >= 1 ? { text: `재시도 ${retries}회`, detail: n.lastError } : { text: "대기", detail: null };
+      }
   }
 }
 
