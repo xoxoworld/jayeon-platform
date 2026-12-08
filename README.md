@@ -14,6 +14,14 @@
 
 ---
 
+## 데모
+
+| 방문자: 현장 방문 예약 | 직원: 예약 취소 · 시간 추가 · 삭제 (데모 계정) |
+| --- | --- |
+| ![방문자가 날짜와 시간을 고르고 정보를 입력해 방문 예약을 확정하는 화면](docs/media/demo-visit-booking.png) | ![데모 관리자가 예약을 취소하고, 예약 가능 시간을 추가했다가 삭제하는 화면](docs/media/demo-admin-visits.png) |
+
+실제 배포된 사이트에서 녹화했습니다. 예약 화면은 [visit-booking-api](https://github.com/xoxoworld/visit-booking-api)를 브라우저에서 직접 부르고, 관리자 화면은 직원의 Supabase 토큰을 서버에서 API로 전달합니다.
+
 ## 전체 구조
 
 ```mermaid
