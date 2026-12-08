@@ -7,6 +7,8 @@ import { adminVisitMessage, getVisitAdmin, type AdminBooking } from "@/lib/admin
 import { VisitApiNotice } from "@/components/admin/VisitApiNotice";
 import { VisitBookingTable } from "@/components/admin/VisitBookingTable";
 
+export const maxDuration = 90; // the visit API may be waking up (Render cold start, up to ~1 min)
+
 export const metadata: Metadata = { title: "방문 예약" };
 
 type Status = AdminBooking["status"];

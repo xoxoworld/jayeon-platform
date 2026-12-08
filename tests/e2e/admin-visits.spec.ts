@@ -75,24 +75,28 @@ test("asks to log in again on 401", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/login/);
 });
 
+/** KST calendar date `days` from now, as YYYY-MM-DD (the add form only accepts the next 14 days). */
+const kstDate = (days: number) => new Date(Date.now() + 9 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
+
 test("adds and deletes a demo slot", async ({ page }) => {
   await page.goto("/admin/visits");
   await page.getByRole("navigation", { name: "예약 화면" }).getByRole("link", { name: "시간 관리" }).click();
   await expect(page).toHaveURL(/\/admin\/visits\/slots$/);
 
-  await page.getByLabel("날짜").fill("2027-03-15");
+  const DAY = kstDate(10); // inside the 14-day window, clear of the fake's seed slots
+  await page.getByLabel("날짜").fill(DAY);
   await page.getByLabel("시작 시각").fill("10:00");
   await page.getByLabel("길이").selectOption("60");
   await page.getByRole("button", { name: "추가" }).click();
   await expect(page.getByText("시간 1개를 추가했습니다.")).toBeVisible();
 
   // Grouped by KST date; the new slot is a demo slot, so the demo account may delete it.
-  const day = page.getByRole("region", { name: /2027-03-15/ });
+  const day = page.getByRole("region", { name: DAY });
   const slot = day.getByRole("listitem").filter({ hasText: "10:00–11:00" });
   await expect(slot).toContainText("비어 있음");
   await slot.getByRole("button", { name: "삭제", exact: true }).click();
   await slot.getByRole("button", { name: "정말 삭제" }).click();
-  await expect(page.getByRole("region", { name: /2027-03-15/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: new RegExp(DAY) })).toHaveCount(0);
 });
 
 test("hides delete on admin slots for the demo account", async ({ page }) => {
@@ -106,8 +110,20 @@ test("hides delete on admin slots for the demo account", async ({ page }) => {
 test("shows the API message when the demo quota is hit", async ({ page }) => {
   await page.goto("/admin/visits/slots");
   await control({ failAddStatus: 429 });
-  await page.getByLabel("날짜").fill("2027-03-16");
+  await page.getByLabel("날짜").fill(kstDate(2));
   await page.getByLabel("시작 시각").fill("10:00");
+  await page.getByLabel("길이").selectOption("90");
   await page.getByRole("button", { name: "추가" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "데모 계정은 시간을 최대 20개까지만 추가할 수 있습니다." })).toBeVisible();
+  // The form keeps what was typed after an error.
+  await expect(page.getByLabel("날짜")).toHaveValue(kstDate(2));
+  await expect(page.getByLabel("시작 시각")).toHaveValue("10:00");
+  await expect(page.getByLabel("길이")).toHaveValue("90");
+});
+
+test("limits the add form to the next 14 days", async ({ page }) => {
+  await page.goto("/admin/visits/slots");
+  await expect(page.getByRole("heading", { name: "예약 가능 시간 (앞으로 14일)" })).toBeVisible();
+  await expect(page.getByLabel("날짜")).toHaveAttribute("min", kstDate(0));
+  await expect(page.getByLabel("날짜")).toHaveAttribute("max", kstDate(13));
 });

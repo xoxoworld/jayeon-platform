@@ -125,7 +125,11 @@ async function admin(req, res, url) {
   if (req.method === "GET" && path === "/admin/slots") {
     // Like the real API: the confirmed booking if any, else the latest one.
     const rank = (b) => (b.status === "confirmed" ? 0 : 1);
-    const items = [...state.slots]
+    // Like the real API: starts_at within from..to, defaulting to now..+14 days.
+    const from = url.searchParams.get("from") ? Date.parse(url.searchParams.get("from")) : Date.now();
+    const to = url.searchParams.get("to") ? Date.parse(url.searchParams.get("to")) : from + 14 * 24 * HOUR;
+    const items = state.slots
+      .filter((s) => Date.parse(s.startsAt) >= from && Date.parse(s.startsAt) < to)
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
       .map((s) => {
         const b = state.bookings.filter((x) => x.slotId === s.id).sort((x, y) => rank(x) - rank(y) || y.id - x.id)[0];
