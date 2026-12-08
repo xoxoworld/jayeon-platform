@@ -1,6 +1,9 @@
 import "server-only";
 import { requireAdmin } from "@/lib/auth/admin";
 import { fail, request, VisitApiError } from "@/lib/visit/api";
+import type { AdminNotification, NotificationSummary } from "@/lib/admin/notifications";
+
+export type { AdminNotification, NotificationSummary };
 
 export type AdminBooking = {
   id: number;
@@ -16,6 +19,7 @@ export type AdminBooking = {
   startsAt: string;
   endsAt: string;
   cancelledBy: string | null;
+  notification: AdminNotification | null;
 };
 
 export type AdminSlot = {
@@ -69,6 +73,11 @@ export function createVisitAdmin(baseUrl: string, token: string) {
     async deleteSlot(id: number): Promise<void> {
       const res = await call(`/admin/slots/${id}`, { method: "DELETE" });
       if (!res.ok) return fail(res);
+    },
+    async notificationSummary(): Promise<NotificationSummary> {
+      const res = await call("/admin/notifications/summary");
+      if (!res.ok) return fail(res);
+      return (await res.json()) as NotificationSummary;
     },
   };
 }
