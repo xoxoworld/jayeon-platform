@@ -1,3 +1,4 @@
+import { SubVisualBg } from "@/components/common/SubVisualBg";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getCategories, getWorks } from "@/lib/data";
@@ -16,7 +17,7 @@ export default function Page({ searchParams }: PageProps<"/portfolio">) {
   return (
     <main id="container">
       <section className="sub-visual">
-        <div className="sub-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5817.webp)" }}></div>
+        <SubVisualBg src="/images/portfolio/5817.webp" />
         <div className="sub-visual__txt">
           <p className="sub-visual__en">PORTFOLIO</p>
           <h2 className="sub-visual__tit">시공실적</h2>

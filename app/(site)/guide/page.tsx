@@ -1,3 +1,4 @@
+import { SubVisualBg } from "@/components/common/SubVisualBg";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
@@ -10,7 +11,7 @@ export default function Page() {
   return (
     <main id="container">
       <section className="sub-visual">
-          <div className="sub-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5838.webp)" }}></div>
+          <SubVisualBg src="/images/portfolio/5838.webp" />
           <div className="sub-visual__txt">
             <p className="sub-visual__en">GUIDE</p>
             <h2 className="sub-visual__tit">시공안내</h2>
