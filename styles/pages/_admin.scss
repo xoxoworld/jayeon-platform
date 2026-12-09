@@ -286,3 +286,14 @@
   border: 1px solid $c-line;
   border-radius: 8px;
 }
+
+// works management
+.admin-thumb { display: block; width: 64px; height: 48px; object-fit: cover; border-radius: 4px; background: #eee; }
+.admin-work-form { display: flex; flex-direction: column; gap: 14px; max-width: 520px; margin-bottom: 32px; }
+.admin-field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; &--check { flex-direction: row; align-items: center; gap: 8px; } }
+.admin-field__error { font-size: 12px; color: #a12a2a; }
+.admin-photos__status { margin: 12px 0; font-size: 13px; li { display: flex; gap: 8px; } }
+.admin-photos__fail { color: #a12a2a; }
+.admin-photos__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-top: 16px; }
+.admin-photo { img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; } }
+.admin-photo__btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; .admin-btn { padding: 4px 8px; font-size: 12px; } }
