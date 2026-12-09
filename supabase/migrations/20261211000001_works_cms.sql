@@ -41,10 +41,13 @@ as $$
 $$;
 
 -- Demo is a shared public account: cap the number of demo works.
+-- VOLATILE (not stable) on purpose: a stable function reads the statement's
+-- snapshot, so a multi-row insert would not count its own earlier rows. The
+-- advisory lock serialises concurrent requests so two cannot both pass the count.
 create or replace function public.demo_work_allowed()
 returns boolean
 language plpgsql
-stable
+volatile
 security definer
 set search_path = ''
 as $$
@@ -52,24 +55,29 @@ begin
   if public.current_app_role() is distinct from 'demo' then
     return true;
   end if;
+  perform pg_advisory_xact_lock(hashtext('works_cms:demo_works'));
   return (select count(*) from public.works where is_demo) < 5;
 end;
 $$;
 
 -- Max 10 images per work; demo is additionally capped at 30 uploads between resets.
+-- VOLATILE + advisory locks, see demo_work_allowed. demo_uploads is written by a
+-- BEFORE INSERT trigger, so by the time this check runs the current row is already
+-- counted (hence > 30 rejects) and earlier rows of the same statement are visible too.
 create or replace function public.work_image_allowed(p_work_id bigint)
 returns boolean
 language plpgsql
-stable
+volatile
 security definer
 set search_path = ''
 as $$
 begin
+  perform pg_advisory_xact_lock(hashtext('works_cms:work_images'), p_work_id::int);
   if (select count(*) from public.work_images where work_id = p_work_id) >= 10 then
     return false;
   end if;
   if public.current_app_role() = 'demo'
-     and (select count(*) from public.demo_uploads) >= 30 then
+     and (select count(*) from public.demo_uploads) > 30 then
     return false;
   end if;
   return true;
@@ -109,6 +117,7 @@ set search_path = ''
 as $$
 begin
   if public.current_app_role() = 'demo' then
+    perform pg_advisory_xact_lock(hashtext('works_cms:demo_uploads'));
     insert into public.demo_uploads default values;
   end if;
   return new;
@@ -118,7 +127,7 @@ $$;
 revoke execute on function public.work_images_write_demo_upload() from public, anon, authenticated;
 
 create trigger work_images_log_demo_upload
-  after insert on public.work_images
+  before insert on public.work_images
   for each row execute function public.work_images_write_demo_upload();
 
 -- ── privileges ────────────────────────────────────────────────────────────

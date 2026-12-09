@@ -180,3 +180,33 @@ describe("image paths", () => {
     expect(t.error?.code).toBe("42501");
   });
 });
+
+describe("bulk inserts in one statement", () => {
+  it("demo bulk insert of 6 works is rejected and persists nothing", async () => {
+    await cleanDemoWorks();
+    const rows = Array.from({ length: 6 }, (_, i) => ({ ...workBase, title: `${TAG}-bulk${i}` }));
+    const r = await demo.client.from("works").insert(rows);
+    expect(r.error?.code).toBe("42501");
+    const left = await admin.from("works").select("id", { count: "exact", head: true }).like("title", `${TAG}-bulk%`);
+    expect(left.count).toBe(0);
+  });
+
+  it("bulk insert of 11 images for one work is rejected", async () => {
+    const w = await mustInsertWork(owner.client, "bulkimg");
+    const rows = Array.from({ length: 11 }, (_, i) => image(w.id, i + 1));
+    const r = await owner.client.from("work_images").insert(rows);
+    expect(r.error?.code).toBe("42501");
+  });
+
+  it("demo bulk insert pushing uploads past 30 is rejected", async () => {
+    await cleanDemoWorks();
+    const ids: number[] = [];
+    for (let i = 0; i < 5; i++) ids.push((await mustInsertWork(demo.client, `bu${i}`)).id);
+    const rows = ids.flatMap((id) => Array.from({ length: 7 }, (_, k) => image(id, k + 1, "portfolio-demo")));
+    const r = await demo.client.from("work_images").insert(rows); // 35 rows
+    expect(r.error?.code).toBe("42501");
+    const left = await admin.from("demo_uploads").select("id", { count: "exact", head: true });
+    expect(left.count).toBe(0);
+    await cleanDemoWorks();
+  });
+});
