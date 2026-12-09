@@ -332,12 +332,18 @@ npm run test:int
 
 | 명령 | 내용 |
 | --- | --- |
-| `npm run test:unit` | 컴포넌트 · 유틸 단위 테스트 228개 (관리자 예약 · 시간 입력 · 포맷, 실적 폼 · 이미지 한도 · service role 격리 포함) |
-| `npm run test:int` | RLS(문의 · 실적, 역할별) · Storage 정책 · 이미지 저장 · 문의 RPC · 초기화 · API · 액세스 토큰 훅 클레임 통합 테스트 81개 (로컬 Supabase, 위 순서 참고) |
+| `npm run test:unit` | 컴포넌트 · 유틸 단위 테스트 (관리자 예약 · 시간 입력 · 포맷, 실적 폼 · 이미지 한도 · service role 격리 포함) |
+| `npm run test:int` | RLS(문의 · 실적, 역할별) · Storage 정책 · 이미지 저장 · 문의 RPC · 초기화 · API · 액세스 토큰 훅 클레임 통합 테스트 (로컬 Supabase, 위 순서 참고) |
 | `npm run reset` | 데모 초기화 (`-- --credentials-only`: 데모 계정 정보만 복구) |
-| `npm run build && npm run test:e2e` | 공개 페이지 · 문의 제출 · 관리자(로그인, 목록, 상세, 데모 삭제 차단, 예약 관리, 시공실적 등록 → 사진 업로드 → 공개 페이지 반영) E2E 59개 (포트 3100). 실적 CMS 시나리오는 별도 Playwright 프로젝트 `works-cms`가 기존 스위트 뒤에 실행하고, 만든 실적은 테스트가 직접 지웁니다. 예약 API는 `tests/e2e/fake-visit-api.mjs` 가짜 서버(포트 4100)로 대체하고 Playwright `webServer`가 함께 띄웁니다. `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
+| `npm run build && npm run test:e2e` | 공개 페이지 · 문의 제출 · 관리자(로그인, 목록, 상세, 데모 삭제 차단, 예약 관리, 시공실적 등록 → 사진 업로드 → 공개 페이지 반영) E2E (포트 3100). 실적 CMS 시나리오는 별도 Playwright 프로젝트 `works-cms`가 기존 스위트 뒤에 실행하고, 만든 실적은 테스트가 직접 지웁니다. 예약 API는 `tests/e2e/fake-visit-api.mjs` 가짜 서버(포트 4100)로 대체하고 Playwright `webServer`가 함께 띄웁니다. `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
 
 지도 키(`NEXT_PUBLIC_NAVER_MAP_KEY`, `NEXT_PUBLIC_KAKAO_MAP_KEY`)는 선택입니다. 없으면 주소와 "지도 앱에서 길찾기" 링크가 대신 보입니다.
+
+## 배포 메모 (3단계)
+
+1. 새 마이그레이션을 운영 Supabase에 적용합니다: `npx supabase db push --remote`(로그인 필요). 버킷 `uploads` · `portfolio-demo`와 정책이 생겼는지 대시보드에서 확인합니다.
+2. Vercel에 `SUPABASE_SERVICE_ROLE_KEY`가 서버 전용 환경 변수로 설정되어 있는지 확인합니다(`NEXT_PUBLIC_` 접두사 금지).
+3. 공개 페이지는 `cacheLife("max")`로 캐시되므로 마이그레이션 후 재배포합니다.
 
 ## 트러블슈팅
 

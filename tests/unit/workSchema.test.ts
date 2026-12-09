@@ -9,11 +9,11 @@ const form = (fields: Record<string, string>) => {
 const base = { title: "공장 증축", category_slug: "steel" };
 
 describe("workInputSchema", () => {
-  it("requires a title", () => {
-    const r = parseWorkForm(form({ ...base, title: "   " }));
-    expect(r.success).toBe(false);
-    if (!r.success)
-      expect(r.error.issues[0].message).toBe("제목을 입력해 주세요.");
+  it("treats an empty or whitespace title as null", () => {
+    for (const title of ["", "   "]) {
+      const r = parseWorkForm(form({ ...base, title }));
+      expect(r.success && r.data.title).toBe(null);
+    }
   });
 
   it("trims and caps title at 80", () => {

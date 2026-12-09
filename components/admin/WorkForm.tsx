@@ -44,7 +44,7 @@ export function WorkForm({ categories, work, action }: Props) {
     <form action={formAction} className="admin-work-form">
       <label className="admin-field">
         <span>제목</span>
-        <input {...bind("title")} maxLength={80} required />
+        <input {...bind("title")} maxLength={80} />
         {err("title")}
       </label>
       <label className="admin-field">
