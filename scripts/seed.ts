@@ -30,7 +30,7 @@ export async function seedDatabase(client: SupabaseClient, input: { works?: Lega
   const categories = readJson<{ slug: string; label: string; sort_order: number }[]>("categories.json");
   check(await client.from("categories").upsert(categories), "upsert categories");
 
-  check(await client.from("site_stats").upsert(readJson<Record<string, unknown>[]>("stats.json")), "upsert site_stats");
+  check(await client.from("site_stats").upsert(readJson<Record<string, unknown>[]>("stats.json"), { onConflict: "key,is_demo" }), "upsert site_stats");
 
   const { rows, images } = mapWorks(input.works ?? readJson<LegacyWork[]>("works.json"), categories.map((c) => c.slug));
   const faqs = readJson<{ question: string; answer: string }[]>("faqs.json");
@@ -42,6 +42,7 @@ export async function seedDatabase(client: SupabaseClient, input: { works?: Lega
   await cleanupFixtures(client);
   const { inquiries } = await resetDemo(client);
   await cleanupStorage(client);
+  check(await client.rpc("rebuild_demo_content"), "rebuild demo faqs and stats");
 
   return { categories: categories.length, works: rows.length, faqs: faqs.length, inquiries };
 }

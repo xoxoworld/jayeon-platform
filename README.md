@@ -6,7 +6,7 @@
 
 - **데모**: https://jayeon-platform.vercel.app
 - **원본 사이트(정적)**: [xoxoworld/JAYEON-CONSTRUCTION](https://github.com/xoxoworld/JAYEON-CONSTRUCTION) — Vite 멀티 페이지 · SCSS · Vanilla JS · GSAP / Swiper / Lenis
-- **현재 단계**: 3단계 완료 — 관리자 시공실적 CMS(사진 업로드 · 썸네일 처리, 등록하면 공개 페이지에 바로 반영). 앞서 2단계: 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
+- **현재 단계**: 4단계 완료 — 관리자 FAQ · 사이트 설정 관리(메인 숫자 · FAQ를 고치면 공개 페이지에 바로 반영). 앞서 3단계: 시공실적 CMS(사진 업로드 · 썸네일 처리), 2단계: 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
 - **방문 예약**: https://jayeon-platform.vercel.app/contact/visit — 직접 만들어 배포한 [visit-booking-api](https://github.com/xoxoworld/visit-booking-api)(Express · PostgreSQL, Render + Neon)를 브라우저에서 호출
 - **관리자 데모**: https://jayeon-platform.vercel.app/admin — 로그인 화면에 데모 계정이 채워져 있습니다 (`demo@jayeon-platform.example` / `demo-jayeon-2026`)
 
@@ -32,7 +32,7 @@ flowchart LR
   subgraph Vercel["Vercel · Next.js 16"]
     Public["공개 페이지<br/>시공실적 · FAQ · 회사 소개"]
     Inquiry["견적문의 API<br/>Zod · 허니팟 · 횟수 제한"]
-    Admin["관리자 화면<br/>문의 · 방문 예약 · 시공실적 관리"]
+    Admin["관리자 화면<br/>문의 · 방문 예약 · 시공실적 · FAQ · 사이트 설정"]
   end
 
   subgraph Supabase["Supabase"]
@@ -73,7 +73,7 @@ flowchart LR
 | --- | --- | --- |
 | 견적문의가 쌓이지 않음 | Web3Forms로 대표 메일에 바로 전송, 이력 · 상태 관리 불가 | 문의 API → DB 저장, 관리자 화면에서 상태 · 담당자 · 메모 관리 (2단계) |
 | 시공실적 추가가 개발자 작업 | 이미지 변환 → JS 데이터 파일 수정 → 재배포 | DB + Storage 기반 목록 (1단계) → 관리자 CMS (3단계, 사진 업로드 · 자동 리사이즈) |
-| 숫자 · FAQ 하드코딩 | HTML에 직접 작성 | DB에서 읽고 캐시 (1단계) → 관리자 수정 (4단계) |
+| 숫자 · FAQ 하드코딩 | HTML에 직접 작성 | DB에서 읽고 캐시 (1단계) → 관리자 수정 (4단계, FAQ 추가 · 순서 · 공개 여부, 메인 숫자 4개) |
 
 ## 아키텍처 (1단계)
 
@@ -144,6 +144,15 @@ flowchart LR
 
 로그인한 사용자(`authenticated`)는 `portfolio` · `portfolio-demo`에 쓰기 · 수정 · 삭제 정책이 없습니다.
 
+## 4단계: FAQ · 사이트 설정
+
+관리자 `/admin/faqs`에서 FAQ를 추가 · 수정하고 공개 여부와 순서(↑ ↓)를 바꾸며, 두 번 눌러 삭제합니다(새 FAQ는 맨 뒤). `/admin/settings`에서는 메인 숫자 4개의 라벨 · 값 · 접미사를 한 번에 저장하고, 하나라도 실패하면 전부 저장되지 않습니다. owner · staff의 저장은 `updateTag("faqs")` / `updateTag("site-stats")`로 메인과 `/contact/faq`에 바로 반영됩니다.
+
+- **데모는 실제 값의 복사본만 고칩니다.** `faqs` · `site_stats`에 `is_demo` 컬럼을 두어, owner · staff는 실제 행만, demo 계정은 데모 사본만 읽고 고칩니다(RLS). 3단계의 데모 변경은 공개 사이트에 닿지 않는다는 규칙을 지키려고, 실제 데이터를 직접 고치게 하지 않고 사본을 쓰는 방식을 택했습니다. 숫자는 기본키가 `(key, is_demo)`입니다.
+- **공개 읽기 정책은 `to anon`으로만 둡니다.** 로그인 사용자에게도 열어 두면 정책이 OR로 합쳐져 데모 계정이 실제 FAQ를 읽게 되기 때문입니다.
+- **데모 사본은 다시 만듭니다.** 밤 초기화(03:00 KST)와 시드가 `rebuild_demo_content()`로 실제 값을 복사해 데모 사본을 새로 만듭니다.
+- **두 행을 바꾸는 동작은 DB 함수 하나로 처리합니다.** `move_faq`(순서 맞바꾸기)와 `save_site_stats`(숫자 4개 일괄 저장)는 security invoker라서 호출자의 RLS가 그대로 적용되고, 중간에 실패하면 전부 되돌아갑니다.
+
 ## 방문 예약: 별도 API 서버 연동
 
 ```mermaid
@@ -193,6 +202,12 @@ flowchart LR
 | works 읽기 | 공개 · 데모 아님 | 전체 (관리자 정책 "admins read all works") | 전체 | 전체 |
 | works 추가 · 수정 | ✗ | 데모 실적만, 5개까지 | ✓ | ✓ |
 | works 삭제 | ✗ | 본인 데모 실적만 | **✗** | ✓ |
+| faqs 읽기 | 공개 · 실제만 | 데모 사본만 | 실제만 | 실제만 |
+| faqs 추가 · 수정 | ✗ | 데모 사본만, 20개까지 | ✓ | ✓ |
+| faqs 삭제 | ✗ | 데모 사본만 | **✗** | ✓ |
+| site_stats 읽기 | 실제만 | 데모 사본만 | 실제만 | 실제만 |
+| site_stats 수정 | ✗ | 데모 사본만 | 실제만 | 실제만 |
+| site_stats 추가 · 삭제 | ✗ | ✗ | ✗ | ✗ |
 | work_images 추가 · 순서 · 삭제 | ✗ | 데모 실적만, 실적당 10장 · 업로드 30장 | ✓ (실적당 10장) | ✓ (실적당 10장) |
 
 `tests/integration/rls-inquiries.test.ts`와 시공실적용 RLS 테스트가 역할별 테스트 사용자를 만들어 실제 DB에서 허용 · 거부를 검증합니다.
@@ -259,6 +274,7 @@ erDiagram
     text cover_path
     bool is_published
     bool is_seed
+    bool is_demo "데모 실적 여부"
     int sort_order
   }
   work_images {
@@ -277,9 +293,11 @@ erDiagram
     int sort_order
     bool is_published
     bool is_seed
+    bool is_demo "데모 사본 여부"
   }
   site_stats {
-    text key PK
+    text key PK "기본키는 (key, is_demo)"
+    bool is_demo PK
     text label
     int value
     text suffix
@@ -287,11 +305,12 @@ erDiagram
   }
 ```
 
-**RLS** — 모든 테이블에 RLS를 켜고, `anon` · `authenticated`에는 **읽기만** 허용합니다.
+**RLS** — 모든 테이블에 RLS를 켜고, 공개 정책은 **읽기만** 열어 둡니다. `faqs` · `site_stats`의 공개 읽기는 `anon`에게만 열려 있습니다.
 
-- `works` · `faqs`: `is_published = true`인 행만
-- `work_images`: 소속 시공실적이 공개된 경우에만
-- 쓰기 정책 없음 → 시드 스크립트만 `service_role`로 씁니다 (공개 콘텐츠 관리자 쓰기는 3 · 4단계)
+- `works` · `faqs`: `is_published = true`이고 데모 사본이 아닌 행만 (`works`는 `anon` · `authenticated`, `faqs`는 `anon`만)
+- `site_stats`: 데모 사본이 아닌 행만 (`anon`만)
+- `work_images`: 소속 시공실적이 공개된 경우에만 (`anon` · `authenticated`)
+- 쓰기는 관리자가 RLS를 통해 합니다 (`works`는 3단계, `faqs` · `site_stats`는 4단계). 시드와 초기화 스크립트는 그대로 `service_role`을 씁니다
 
 RLS 동작은 `tests/integration/rls-public.test.ts`가 실제 DB에 대고 검증합니다(비공개 행 숨김, anon 쓰기 거부 등).
 
@@ -318,7 +337,7 @@ npm run seed                    # 카테고리 · 시공실적 93건 · FAQ · �
 npm run dev
 ```
 
-- **`npm run seed`는 운영 DB에서 처음 한 번만 쓰세요.** 시드 실적(`is_seed`)을 통째로 교체하므로, 이후 CMS로 시드 실적을 고쳤다면 그 변경이 덮어써집니다. 이미 운영 중인 DB에는 다시 돌리지 말고, 로컬 DB에서는 `npm run seed:local`을 자유롭게 쓰세요.
+- **`npm run seed`는 운영 DB에서 처음 한 번만 쓰세요.** 시드 실적(`is_seed`)을 통째로 교체하므로, 이후 CMS로 시드 실적을 고쳤다면 그 변경이 덮어써집니다. 4단계 이후에는 운영 DB에 돌리면 **관리자가 입력한 실제 메인 숫자도 `stats.json` 값으로 덮어쓰고**(upsert), 시드 FAQ를 다시 넣어 **고치거나 지운 FAQ가 되돌아오고 순서(`sort_order`)도 초기화**됩니다. 이미 운영 중인 DB에는 다시 돌리지 말고, 로컬 DB에서는 `npm run seed:local`을 자유롭게 쓰세요.
 - 시드는 DB 함수 `reseed_public_content` 한 번으로 **한 트랜잭션** 안에서 교체합니다. 중간에 실패하면 롤백되어 공개 사이트가 빈 목록을 보지 않습니다. 중단된 테스트가 남긴 `__test__` 행도 함께 정리합니다.
 - 공개 페이지는 `cacheLife("max")`로 캐시되므로, **배포된 사이트에 재시드 결과를 반영하려면 다시 배포**해야 합니다(관리자가 실적을 바꾸면 3단계의 `updateTag`로 즉시 갱신됩니다).
 - 통합 테스트는 **로컬 Supabase**(Docker)에서 돌립니다. 테스트가 행을 만들고 지우므로 공개 데모 DB와 분리했고, 로컬 주소가 아니면 실행을 거부합니다(일부러 원격에서 돌릴 때만 `ALLOW_REMOTE_TEST_DB=1`). CI도 같은 방식입니다.
@@ -333,13 +352,13 @@ npm run test:int
 | 명령 | 내용 |
 | --- | --- |
 | `npm run test:unit` | 컴포넌트 · 유틸 단위 테스트 (관리자 예약 · 시간 입력 · 포맷, 실적 폼 · 이미지 한도 · service role 격리 포함) |
-| `npm run test:int` | RLS(문의 · 실적, 역할별) · Storage 정책 · 이미지 저장 · 문의 RPC · 초기화 · API · 액세스 토큰 훅 클레임 통합 테스트 (로컬 Supabase, 위 순서 참고) |
+| `npm run test:int` | RLS(문의 · 실적 · FAQ · 사이트 숫자, 역할별) · Storage 정책 · 이미지 저장 · 문의 RPC · 초기화(데모 사본 재생성 포함) · API · 액세스 토큰 훅 클레임 통합 테스트 (로컬 Supabase, 위 순서 참고) |
 | `npm run reset` | 데모 초기화 (`-- --credentials-only`: 데모 계정 정보만 복구) |
-| `npm run build && npm run test:e2e` | 공개 페이지 · 문의 제출 · 관리자(로그인, 목록, 상세, 데모 삭제 차단, 예약 관리, 시공실적 등록 → 사진 업로드 → 공개 페이지 반영) E2E (포트 3100). 실적 CMS 시나리오는 별도 Playwright 프로젝트 `works-cms`가 기존 스위트 뒤에 실행하고, 만든 실적은 테스트가 직접 지웁니다. 예약 API는 `tests/e2e/fake-visit-api.mjs` 가짜 서버(포트 4100)로 대체하고 Playwright `webServer`가 함께 띄웁니다. `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
+| `npm run build && npm run test:e2e` | 공개 페이지 · 문의 제출 · 관리자(로그인, 목록, 상세, 데모 삭제 차단, 예약 관리, 시공실적 등록 → 사진 업로드 → 공개 페이지 반영, FAQ · 사이트 설정 `admin-content.spec.ts`: owner 변경은 공개 반영, demo 변경은 공개 안 됨, 로그인한 owner도 공개 페이지 정상) E2E (포트 3100). 실적 CMS 시나리오는 별도 Playwright 프로젝트 `works-cms`가 기존 스위트 뒤에 실행하고, 만든 실적은 테스트가 직접 지웁니다. 예약 API는 `tests/e2e/fake-visit-api.mjs` 가짜 서버(포트 4100)로 대체하고 Playwright `webServer`가 함께 띄웁니다. `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
 
 지도 키(`NEXT_PUBLIC_NAVER_MAP_KEY`, `NEXT_PUBLIC_KAKAO_MAP_KEY`)는 선택입니다. 없으면 주소와 "지도 앱에서 길찾기" 링크가 대신 보입니다.
 
-## 배포 메모 (3단계)
+## 배포 메모 (3~4단계)
 
 순서가 중요합니다. Vercel은 main에 머지하면 바로 배포하고 `/admin/works`는 새 컬럼이 있어야 동작하므로, **머지보다 마이그레이션이 먼저**입니다.
 
@@ -347,6 +366,8 @@ npm run test:int
 2. 버킷 `uploads` · `portfolio-demo`와 스토리지 정책이 생겼는지 대시보드에서 확인합니다.
 3. Vercel에 `SUPABASE_SERVICE_ROLE_KEY`가 서버 전용 환경 변수로 설정되어 있는지 확인합니다(`NEXT_PUBLIC_` 접두사 금지).
 4. 그다음 main에 머지합니다. 공개 페이지는 `cacheLife("max")`로 캐시되므로 머지로 일어나는 재배포가 곧 반영 시점입니다.
+
+4단계(FAQ · 사이트 설정)도 같은 순서입니다. `/admin/faqs` · `/admin/settings`는 새 컬럼(`is_demo`)과 DB 함수(`move_faq` · `save_site_stats`)가 있어야 하므로, (1) 머지 전에 `npx supabase db push --remote`로 4단계 마이그레이션(`20261212000001` ~ `20261212000004`)을 적용하고, (2) 그다음 main에 머지하고, (3) 데모 사본을 만들도록 초기화 워크플로(`reset.yml`)를 한 번 실행합니다.
 
 ## 트러블슈팅
 
@@ -401,7 +422,7 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - [x] **방문 예약** — 별도 배포한 visit-booking-api 연동(CORS · 콜드 스타트 · 멱등성 키 · 매일 데모 초기화)
 - [x] **관리자 예약 관리** — 예약 목록 · 취소, 예약 시간 추가 · 삭제, Supabase 토큰을 API가 JWKS로 직접 검증하는 서비스 간 인증
 - [x] **3단계** — 시공실적 CMS + 이미지 업로드 · 썸네일 처리, `updateTag`로 공개 페이지 즉시 갱신, 데모 실적은 비공개 버킷에 격리
-- [ ] **4단계** — FAQ · 사이트 설정 관리, 테스트 보강
+- [x] **4단계** — FAQ · 사이트 설정 관리, `updateTag`로 공개 페이지 즉시 갱신, 데모는 실제 값의 복사본에서만 수정, 테스트 보강
 
 ## 문서
 
@@ -409,4 +430,5 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - 1단계 계획: [`docs/superpowers/plans/2026-12-07-stage1-public-site.md`](docs/superpowers/plans/2026-12-07-stage1-public-site.md)
 - 2단계 설계: [`docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md`](docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md) · 계획: [`docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md`](docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md)
 - 3단계 설계: [`docs/superpowers/specs/2026-12-09-stage3-works-cms-design.md`](docs/superpowers/specs/2026-12-09-stage3-works-cms-design.md) · 계획: [`docs/superpowers/plans/2026-12-09-stage3-works-cms.md`](docs/superpowers/plans/2026-12-09-stage3-works-cms.md)
+- 4단계 설계: [`docs/superpowers/specs/2026-12-10-stage4-faq-settings-design.md`](docs/superpowers/specs/2026-12-10-stage4-faq-settings-design.md) · 계획: [`docs/superpowers/plans/2026-12-10-stage4-faq-settings.md`](docs/superpowers/plans/2026-12-10-stage4-faq-settings.md)
 - 방문 예약 설계: [`docs/superpowers/specs/2026-12-08-visit-booking-design.md`](docs/superpowers/specs/2026-12-08-visit-booking-design.md) · 계획: [`docs/superpowers/plans/2026-12-08-visit-booking.md`](docs/superpowers/plans/2026-12-08-visit-booking.md)

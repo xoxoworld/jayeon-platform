@@ -69,6 +69,48 @@ describe("resetDemo", () => {
     await admin.from("works").delete().eq("id", own.data!.id);
   });
 
+  const faqCols = "question, answer, sort_order, is_published";
+
+  it("reset rebuilds demo faqs from real faqs", async () => {
+    await resetDemo(admin);
+    const real = (await admin.from("faqs").select(faqCols).eq("is_demo", false).order("sort_order").order("id")).data!;
+    expect(real.length).toBeGreaterThan(0);
+    const demo = await admin.from("faqs").select("id").eq("is_demo", true).limit(1).single();
+    expect((await admin.from("faqs").delete().eq("id", demo.data!.id)).error).toBeNull();
+    const add = await admin
+      .from("faqs")
+      .insert({ question: `${FIXTURE_PREFIX}${RUN}demo-faq`, answer: "a", sort_order: 99, is_demo: true });
+    expect(add.error).toBeNull();
+    await resetDemo(admin);
+    const after = (await admin.from("faqs").select(faqCols).eq("is_demo", true).order("sort_order").order("id")).data!;
+    expect(after).toEqual(real);
+  });
+
+  it("reset keeps owner-created faqs", async () => {
+    const q = `${FIXTURE_PREFIX}${RUN}own-faq`;
+    const own = await admin.from("faqs").insert({ question: q, answer: "a", sort_order: 98 }).select("id").single();
+    expect(own.error).toBeNull();
+    await resetDemo(admin);
+    const real = await admin.from("faqs").select("id, is_demo").eq("id", own.data!.id);
+    expect(real.data).toEqual([{ id: own.data!.id, is_demo: false }]);
+    const copies = await admin.from("faqs").select("id").eq("is_demo", true).eq("question", q);
+    expect(copies.data).toHaveLength(1); // also copied into the demo set
+    await admin.from("faqs").delete().eq("question", q);
+    await resetDemo(admin);
+  });
+
+  it("reset rebuilds demo stats from real stats", async () => {
+    await resetDemo(admin);
+    const cols = "key, label, value, suffix, sort_order";
+    const real = (await admin.from("site_stats").select(cols).eq("is_demo", false).order("key")).data!;
+    expect(real.length).toBeGreaterThan(0);
+    expect((await admin.from("site_stats").update({ value: 987654, label: "changed" }).eq("is_demo", true)).error).toBeNull();
+    await resetDemo(admin);
+    const demo = (await admin.from("site_stats").select(cols).eq("is_demo", true).order("key")).data!;
+    expect(demo).toEqual(real);
+    expect((await admin.from("site_stats").select(cols).eq("is_demo", false).order("key")).data).toEqual(real);
+  });
+
   it("anon cannot execute reset_demo_data", async () => {
     const { error } = await anonClient().rpc("reset_demo_data", { p_inquiries: [], p_owner: null });
     expect(error).not.toBeNull();

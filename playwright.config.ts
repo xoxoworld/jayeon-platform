@@ -15,11 +15,11 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   projects: [
-    // portfolio.spec.ts counts public works, so the CMS spec (which publishes and deletes some) runs after it.
-    { name: "chromium", testIgnore: /admin-works\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
+    // portfolio.spec.ts counts public works, so the CMS specs (which publish and delete some) run after it.
+    { name: "chromium", testIgnore: /admin-(works|content)\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
     {
       name: "works-cms",
-      testMatch: /admin-works\.spec\.ts/,
+      testMatch: /admin-(works|content)\.spec\.ts/,
       dependencies: ["chromium"],
       use: { ...devices["Desktop Chrome"] },
     },
