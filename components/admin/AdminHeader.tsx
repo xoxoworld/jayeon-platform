@@ -22,6 +22,8 @@ export async function AdminHeader() {
           <Link href="/admin/inquiries">문의</Link>
           <Link href="/admin/works">시공실적</Link>
           <Link href="/admin/visits">방문 예약</Link>
+          <Link href="/admin/faqs">FAQ</Link>
+          <Link href="/admin/settings">사이트 설정</Link>
         </nav>
         <div className="admin-header__user">
           <span>
