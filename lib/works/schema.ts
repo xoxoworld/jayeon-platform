@@ -11,8 +11,8 @@ export const workInputSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(1, "제목을 입력해 주세요.")
-    .max(80, "제목은 80자까지 입력할 수 있습니다."),
+    .max(80, "제목은 80자까지 입력할 수 있습니다.")
+    .transform(blankToNull),
   category_slug: z.string().min(1, "분야를 선택해 주세요."),
   location: z
     .string()

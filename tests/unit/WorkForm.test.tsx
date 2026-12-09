@@ -11,6 +11,11 @@ describe("WorkForm", () => {
     expect((screen.getByLabelText("공개") as HTMLInputElement).checked).toBe(false);
   });
 
+  it("does not require a title", () => {
+    render(<WorkForm categories={categories} action={vi.fn()} />);
+    expect((screen.getByLabelText("제목") as HTMLInputElement).required).toBe(false);
+  });
+
   it("shows field errors from the action state", async () => {
     const action = vi.fn().mockResolvedValue({
       ok: false,

@@ -82,10 +82,9 @@ test("demo work never appears on /portfolio", async ({ page }) => {
 test("demo cannot edit a seed work", async ({ page }) => {
   await loginAsDemo(page);
   await page.goto("/admin/works");
-  await page.locator(".admin-table__link").first().click();
+  // A seed work: skip any leftover demo-only row so this can't pass vacuously.
+  await page.locator("tbody tr").filter({ hasNotText: "데모 전용" }).first().getByRole("link").click();
   await expect(page).toHaveURL(/\/admin\/works\/\d+$/);
-  // Seed works have no title and the field is required: fill it so the form really reaches the server.
-  await page.getByLabel("제목").fill(`${PREFIX}seed-edit`);
   await page.getByRole("button", { name: "저장" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "데모 계정은 직접 만든 실적만 수정할 수 있습니다 (DB 권한으로 차단됨)" })).toBeVisible();
 });

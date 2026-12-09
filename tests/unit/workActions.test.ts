@@ -58,9 +58,9 @@ beforeEach(() => {
 describe("createWork", () => {
   it("validates input before touching the DB", async () => {
     const fake = as("owner");
-    const r = await actions.createWork(null, form({ ...valid, title: "" }));
+    const r = await actions.createWork(null, form({ ...valid, category_slug: "" }));
     expect(r?.ok).toBe(false);
-    expect(r && !r.ok && r.fields?.title).toBeTruthy();
+    expect(r && !r.ok && r.fields?.category_slug).toBeTruthy();
     expect(fake.calls).toEqual([]);
   });
 
