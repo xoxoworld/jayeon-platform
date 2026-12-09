@@ -25,6 +25,19 @@ describe("seedDatabase", () => {
   });
 });
 
+describe("seeded works", () => {
+  it("seeded works have null cover_path and one image each", async () => {
+    await seedDatabase(admin);
+    const { data, error } = await admin.from("works").select("id, cover_path, work_images(id)").eq("is_seed", true);
+    expect(error).toBeNull();
+    expect(data!.length).toBeGreaterThan(0);
+    for (const w of data!) {
+      expect(w.cover_path).toBeNull();
+      expect(w.work_images).toHaveLength(1);
+    }
+  });
+});
+
 describe("cleanupFixtures", () => {
   it("removes leftover test rows from an interrupted run, and nothing else", async () => {
     const before = await countSeedWorks();
