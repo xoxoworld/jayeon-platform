@@ -25,7 +25,7 @@ describe("mapWorks", () => {
     expect(rows[0]).toMatchObject({
       legacy_id: 5878,
       category_slug: "residence",
-      cover_path: "works/5878.webp",
+      cover_path: null,
       is_published: true,
       is_seed: true,
     });
@@ -35,6 +35,17 @@ describe("mapWorks", () => {
       thumb_path: "works/5878_s.webp",
       sort_order: 0,
     });
+  });
+
+  it("leaves cover_path null for every row so the first image is the cover", () => {
+    const { rows } = mapWorks(
+      [
+        { id: 1, cat: "steel" },
+        { id: 2, cat: "civil" },
+      ],
+      CATS,
+    );
+    expect(rows.every((r) => r.cover_path === null)).toBe(true);
   });
 
   it("rejects an unknown category, naming the work", () => {

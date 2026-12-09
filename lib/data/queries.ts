@@ -60,7 +60,8 @@ export async function fetchWorks(client: SupabaseClient): Promise<Fetched<Work>>
       images,
     };
   });
-  return { data, ok };
+  // A work without photos has nothing to show: keep it out of the public list.
+  return { data: data.filter((w) => w.images.length > 0), ok };
 }
 
 export function fetchFaqs(client: SupabaseClient): Promise<Fetched<Faq>> {

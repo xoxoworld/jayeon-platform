@@ -23,8 +23,15 @@ describe("service role isolation", () => {
     expect(importers).toEqual(["app/api/inquiries/route.ts"]);
   });
 
-  it("SUPABASE_SERVICE_ROLE_KEY appears only in lib/supabase/admin.ts", () => {
+  it("only works actions import lib/supabase/imageStore", () => {
+    // Any import/require/dynamic-import line naming imageStore: alias, relative, side-effect or dynamic.
+    const importLine = /\bfrom\s+["'][^"']*imageStore["']|\bimport\s+["'][^"']*imageStore["']|\b(?:import|require)\s*\(\s*["'][^"']*imageStore["']/;
+    const importers = files.filter((f) => importLine.test(readFileSync(f, "utf8"))).sort();
+    expect(importers).toEqual(["app/admin/(panel)/works/actions.ts", "app/admin/(panel)/works/photoActions.ts"]);
+  });
+
+  it("SUPABASE_SERVICE_ROLE_KEY appears only in admin.ts and imageStore.ts", () => {
     const users = files.filter((f) => readFileSync(f, "utf8").includes("SUPABASE_SERVICE_ROLE_KEY"));
-    expect(users).toEqual(["lib/supabase/admin.ts"]);
+    expect(users.sort()).toEqual(["lib/supabase/admin.ts", "lib/supabase/imageStore.ts"]);
   });
 });

@@ -8,6 +8,7 @@ import { serviceClient } from "./helpers";
 const SEED_WORKS = 93;
 const admin = serviceClient();
 let hiddenId: number;
+let photolessId: number;
 
 // Never mutate seed rows: this DB also serves the deployed demo. Use an own unpublished fixture.
 beforeAll(async () => {
@@ -18,10 +19,17 @@ beforeAll(async () => {
     .single();
   if (error) throw error;
   hiddenId = data.id;
+  const photoless = await admin
+    .from("works")
+    .insert({ category_slug: "steel", title: `${FIXTURE_PREFIX}data-photoless`, is_published: true, sort_order: -1 })
+    .select("id")
+    .single();
+  if (photoless.error) throw photoless.error;
+  photolessId = photoless.data.id;
 });
 
 afterAll(async () => {
-  await admin.from("works").delete().eq("id", hiddenId);
+  await admin.from("works").delete().in("id", [hiddenId, photolessId]);
 });
 
 describe("public data queries", () => {
@@ -30,6 +38,11 @@ describe("public data queries", () => {
     expect(ok).toBe(true);
     expect(works).toHaveLength(SEED_WORKS);
     expect(works.some((w) => w.id === hiddenId)).toBe(false);
+  });
+
+  it("drops works without images", async () => {
+    const { data: works } = await fetchWorks(createPublicClient());
+    expect(works.some((w) => w.id === photolessId)).toBe(false);
   });
 
   it("resolves public storage URLs and category labels", async () => {

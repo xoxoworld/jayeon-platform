@@ -20,6 +20,7 @@ export async function AdminHeader() {
         <nav className="admin-header__nav" aria-label="관리자 메뉴">
           <Link href="/admin">대시보드</Link>
           <Link href="/admin/inquiries">문의</Link>
+          <Link href="/admin/works">시공실적</Link>
           <Link href="/admin/visits">방문 예약</Link>
         </nav>
         <div className="admin-header__user">
