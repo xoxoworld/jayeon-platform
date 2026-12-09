@@ -185,8 +185,8 @@ create policy "admins add work images" on public.work_images
   with check (
     public.can_edit_work(work_id)
     and public.work_image_allowed(work_id)
-    and path like 'works/' || work_id || '/%'
-    and thumb_path like 'works/' || work_id || '/%'
+    and path ~ ('^works/' || work_id || '/[0-9a-f-]{36}\.webp$')
+    and thumb_path ~ ('^works/' || work_id || '/[0-9a-f-]{36}_s\.webp$')
     and storage_bucket = case
       when (select w.is_demo from public.works w where w.id = work_id) then 'portfolio-demo'
       else 'portfolio'

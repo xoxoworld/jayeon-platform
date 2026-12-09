@@ -19,6 +19,16 @@ const MSG_DEMO_CAP = "데모 계정의 업로드 한도(30장)에 도달했습�
 const MSG_UNREADABLE = "이미지를 읽을 수 없습니다. 다른 파일을 올려 주세요.";
 const MSG_DEMO_EDIT = "데모 계정은 직접 만든 실적만 수정할 수 있습니다 (DB 권한으로 차단됨)";
 
+type Admin = Awaited<ReturnType<typeof requireAdmin>>;
+
+// can_edit_work is the same check RLS runs on insert; asking first keeps refused
+// users from ever reaching storage (the public bucket included).
+async function editDenial(supabase: Admin["supabase"], role: Admin["profile"]["role"], workId: number) {
+  const { data, error } = await supabase.rpc("can_edit_work", { p_work_id: workId });
+  if (!error && data === true) return null;
+  return fail(role === "demo" ? MSG_DEMO_EDIT : "수정할 수 없는 실적입니다.");
+}
+
 /**
  * Photo mutations. Reads and the work_images writes run as the signed-in user
  * (RLS decides); only the storage writes go through imageStore.
@@ -30,6 +40,9 @@ export async function requestUpload(
   const { supabase, profile } = await requireAdmin();
   const parsed = uploadRequestSchema.safeParse(meta);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "10 MB 이하의 JPG · PNG · WebP 파일만 올릴 수 있습니다.");
+
+  const denied = await editDenial(supabase, profile.role, workId);
+  if (denied) return denied;
 
   const { data: work } = await supabase.from("works").select("id, is_demo").eq("id", workId).maybeSingle();
   if (!work) return fail("수정할 수 없는 실적입니다.");
@@ -71,11 +84,15 @@ export async function processUpload(
   path: string,
 ): Promise<PhotoResult<{ image: AdminWorkImage }>> {
   const { supabase, profile } = await requireAdmin();
-  if (!path.startsWith(`${profile.id}/`) || path.includes("..")) {
+  const prefix = `${profile.id}/`;
+  if (typeof path !== "string" || !path.startsWith(prefix) || !/^[0-9a-f-]{36}$/.test(path.slice(prefix.length))) {
     return fail("잘못된 업로드 경로입니다.");
   }
 
   try {
+    const denied = await editDenial(supabase, profile.role, workId);
+    if (denied) return denied;
+
     const { data: work } = await supabase.from("works").select("id, is_demo").eq("id", workId).maybeSingle();
     if (!work) return fail("수정할 수 없는 실적입니다.");
     const isDemo = (work as { is_demo: boolean }).is_demo === true;
@@ -119,7 +136,12 @@ export async function processUpload(
       .single();
     if (error || !row) {
       await removeWorkImageFiles(bucket, [stored.path, stored.thumbPath]);
-      if (error?.code === "42501") return fail(rows.length >= MAX_IMAGES_PER_WORK ? MSG_PER_WORK : MSG_DEMO_CAP);
+      if (error?.code === "42501") {
+        // Pre-checks passed, so a concurrent upload filled the work or the demo cap hit.
+        const { data: now } = await supabase.from("work_images").select("id").eq("work_id", workId);
+        if ((now?.length ?? 0) >= MAX_IMAGES_PER_WORK || !isDemo) return fail(MSG_PER_WORK);
+        return fail(MSG_DEMO_CAP);
+      }
       return fail("사진을 저장하지 못했습니다.");
     }
 

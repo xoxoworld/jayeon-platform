@@ -29,10 +29,11 @@ async function mustInsertWork(client: SupabaseClient, suffix: string) {
 }
 
 function image(workId: number, n: number, bucket?: string) {
+  const id = crypto.randomUUID();
   return {
     work_id: workId,
-    path: `works/${workId}/${n}.webp`,
-    thumb_path: `works/${workId}/${n}-thumb.webp`,
+    path: `works/${workId}/${id}.webp`,
+    thumb_path: `works/${workId}/${id}_s.webp`,
     width: 100,
     height: 100,
     sort_order: n,
@@ -178,6 +179,19 @@ describe("image paths", () => {
     expect(r.error?.code).toBe("42501");
     const t = await owner.client.from("work_images").insert({ ...image(w.id, 1), thumb_path: "works/999999/x.webp" });
     expect(t.error?.code).toBe("42501");
+  });
+
+  it("rejects traversal and non-uuid names", async () => {
+    const w = await mustInsertWork(owner.client, "trav");
+    const u = crypto.randomUUID();
+    const trav = await owner.client
+      .from("work_images")
+      .insert({ ...image(w.id, 1), path: `works/${w.id}/../999999/${u}.webp` });
+    expect(trav.error?.code).toBe("42501");
+    const trav2 = await owner.client.from("work_images").insert({ ...image(w.id, 1), path: `works/${w.id}/../other/x.webp` });
+    expect(trav2.error?.code).toBe("42501");
+    const bad = await owner.client.from("work_images").insert({ ...image(w.id, 1), thumb_path: `works/${w.id}/x_s.webp` });
+    expect(bad.error?.code).toBe("42501");
   });
 });
 
