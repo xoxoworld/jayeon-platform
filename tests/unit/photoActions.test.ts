@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Result = { data?: unknown; error?: { code?: string; message: string } | null };
 
-function fakeSupabase(results: Result[]) {
+function fakeSupabase(results: Result[], canEdit = true) {
   const calls: string[] = [];
   const queue = [...results];
   const chain: Record<string, unknown> = {};
@@ -25,7 +25,12 @@ function fakeSupabase(results: Result[]) {
     data: { path: p, token: "tok", signedUrl: "https://x" },
     error: null,
   }));
+  const rpc = vi.fn(async (name: string, args: unknown) => {
+    calls.push(`rpc(${name},${JSON.stringify(args)})`);
+    return { data: canEdit, error: null };
+  });
   const client = {
+    rpc,
     ...chain,
     storage: {
       from: (bucket: string) => {
@@ -66,8 +71,10 @@ vi.mock("@/lib/works/image", () => ({
 
 const actions = await import("@/app/admin/(panel)/works/photoActions");
 
-function as(role: "owner" | "staff" | "demo", results: Result[] = []) {
-  const fake = fakeSupabase(results);
+const PATH = "me/123e4567-e89b-42d3-a456-426614174000";
+
+function as(role: "owner" | "staff" | "demo", results: Result[] = [], canEdit = true) {
+  const fake = fakeSupabase(results, canEdit);
   requireAdmin.mockResolvedValue({ supabase: fake.client, profile: { id: "me", name: "나", role } });
   return fake;
 }
@@ -106,6 +113,15 @@ describe("requestUpload", () => {
     expect(fake.storageCalls).toEqual(["from:uploads"]);
   });
 
+  it("demo on a seed work gets the edit message and no signed URL", async () => {
+    const fake = as("demo", [], false);
+    expect(await actions.requestUpload(1, { size: 1000, type: "image/png" })).toEqual({
+      ok: false,
+      message: "데모 계정은 직접 만든 실적만 수정할 수 있습니다 (DB 권한으로 차단됨)",
+    });
+    expect(fake.storageCalls).toEqual([]);
+  });
+
   it("refuses when the work already has 10 images", async () => {
     as("owner", [
       { data: { id: 1, is_demo: false } },
@@ -119,20 +135,49 @@ describe("requestUpload", () => {
 });
 
 describe("processUpload", () => {
-  it("rejects a path outside the user's folder", async () => {
+  it.each(["someone-else/abc", "me/../x", "me2/x", "me/", `me/${"a".repeat(36)}/x`, "me/123e4567-e89b-42d3-a456-42661417400g"])(
+    "rejects the path %s",
+    async (p) => {
+      const fake = as("owner");
+      const r = await actions.processUpload(1, p);
+      expect(r.ok).toBe(false);
+      expect(fake.calls).toEqual([]);
+      expect(fake.remove).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects a non-string path", async () => {
     const fake = as("owner");
-    const r = await actions.processUpload(1, "someone-else/abc");
+    const r = await actions.processUpload(1, 5 as unknown as string);
     expect(r.ok).toBe(false);
     expect(fake.calls).toEqual([]);
-    expect(fake.remove).not.toHaveBeenCalled();
+  });
+
+  it("demo on a seed work is refused before any storage work", async () => {
+    const fake = as("demo", [], false);
+    const r = await actions.processUpload(1, PATH);
+    expect(r).toEqual({
+      ok: false,
+      message: "데모 계정은 직접 만든 실적만 수정할 수 있습니다 (DB 권한으로 차단됨)",
+    });
+    expect(storeWorkImage).not.toHaveBeenCalled();
+    expect(processImage).not.toHaveBeenCalled();
+    expect(fake.download).not.toHaveBeenCalled();
+    expect(fake.remove).toHaveBeenCalledWith([PATH]);
+  });
+
+  it("staff without edit rights gets the generic message", async () => {
+    as("staff", [], false);
+    expect(await actions.processUpload(1, PATH)).toEqual({ ok: false, message: "수정할 수 없는 실적입니다." });
+    expect(storeWorkImage).not.toHaveBeenCalled();
   });
 
   it("deletes the original when the image is rejected", async () => {
     const fake = as("owner", [{ data: { id: 1, is_demo: false } }, { data: [] }]);
     processImage.mockRejectedValue(new ImageRejected("bad"));
-    const r = await actions.processUpload(1, "me/abc");
+    const r = await actions.processUpload(1, PATH);
     expect(r).toEqual({ ok: false, message: "이미지를 읽을 수 없습니다. 다른 파일을 올려 주세요." });
-    expect(fake.remove).toHaveBeenCalledWith(["me/abc"]);
+    expect(fake.remove).toHaveBeenCalledWith([PATH]);
     expect(storeWorkImage).not.toHaveBeenCalled();
   });
 
@@ -144,10 +189,10 @@ describe("processUpload", () => {
     ]);
     processImage.mockResolvedValue(processed);
     storeWorkImage.mockResolvedValue({ path: "works/5/u.webp", thumbPath: "works/5/u_s.webp" });
-    const r = await actions.processUpload(5, "me/abc");
+    const r = await actions.processUpload(5, PATH);
     expect(storeWorkImage).toHaveBeenCalledWith("portfolio-demo", 5, processed);
     expect(updateTag).not.toHaveBeenCalled();
-    expect(fake.remove).toHaveBeenCalledWith(["me/abc"]);
+    expect(fake.remove).toHaveBeenCalledWith([PATH]);
     expect(fake.calls.some((c) => c.includes('"sort_order":3') && c.includes('"storage_bucket":"portfolio-demo"'))).toBe(true);
     expect(r.ok && r.image.url).toBe("https://signed/works/5/u.webp");
     expect(r.ok && r.image.bucket).toBe("portfolio-demo");
@@ -161,28 +206,55 @@ describe("processUpload", () => {
     ]);
     processImage.mockResolvedValue(processed);
     storeWorkImage.mockResolvedValue({ path: "works/1/u.webp", thumbPath: "works/1/u_s.webp" });
-    const r = await actions.processUpload(1, "me/abc");
+    const r = await actions.processUpload(1, PATH);
     expect(updateTag).toHaveBeenCalledWith("works");
     expect(r.ok && r.image.url).toBe("https://pub/works/1/u.webp");
   });
 
-  it("removes stored files when the insert is refused (42501 -> per-work message)", async () => {
-    const fake = as("owner", [
-      { data: { id: 1, is_demo: false } },
+  it("demo insert refused with room left in the work -> demo upload-cap message", async () => {
+    const fake = as("demo", [
+      { data: { id: 5, is_demo: true } },
       { data: Array.from({ length: 9 }, (_, i) => ({ sort_order: i })) },
       { error: { code: "42501", message: "rls" } },
+      { data: Array.from({ length: 9 }, (_, i) => ({ id: i })) }, // recount
     ]);
     processImage.mockResolvedValue(processed);
-    storeWorkImage.mockResolvedValue({ path: "works/1/u.webp", thumbPath: "works/1/u_s.webp" });
-    const r = await actions.processUpload(1, "me/abc");
-    expect(removeWorkImageFiles).toHaveBeenCalledWith("portfolio", ["works/1/u.webp", "works/1/u_s.webp"]);
-    expect(fake.remove).toHaveBeenCalledWith(["me/abc"]);
+    storeWorkImage.mockResolvedValue({ path: "works/5/u.webp", thumbPath: "works/5/u_s.webp" });
+    const r = await actions.processUpload(5, PATH);
+    expect(removeWorkImageFiles).toHaveBeenCalledWith("portfolio-demo", ["works/5/u.webp", "works/5/u_s.webp"]);
+    expect(fake.remove).toHaveBeenCalledWith([PATH]);
     expect(updateTag).not.toHaveBeenCalled();
-    // 9 images known, so the refusal came from the demo cap rather than the per-work limit.
     expect(r).toEqual({
       ok: false,
       message: "데모 계정의 업로드 한도(30장)에 도달했습니다. 매일 03:00에 초기화됩니다.",
     });
+  });
+
+  it("insert refused after a concurrent upload filled the work (recount = 10) -> per-work message", async () => {
+    as("demo", [
+      { data: { id: 5, is_demo: true } },
+      { data: Array.from({ length: 9 }, (_, i) => ({ sort_order: i })) },
+      { error: { code: "42501", message: "rls" } },
+      { data: Array.from({ length: 10 }, (_, i) => ({ id: i })) }, // recount
+    ]);
+    processImage.mockResolvedValue(processed);
+    storeWorkImage.mockResolvedValue({ path: "works/5/u.webp", thumbPath: "works/5/u_s.webp" });
+    expect(await actions.processUpload(5, PATH)).toEqual({ ok: false, message: "실적당 사진은 10장까지입니다." });
+    expect(removeWorkImageFiles).toHaveBeenCalled();
+  });
+
+  it("non-demo owner refused at insert never sees the demo-cap message", async () => {
+    as("owner", [
+      { data: { id: 1, is_demo: false } },
+      { data: Array.from({ length: 9 }, (_, i) => ({ sort_order: i })) },
+      { error: { code: "42501", message: "rls" } },
+      { data: Array.from({ length: 10 }, (_, i) => ({ id: i })) }, // recount
+    ]);
+    processImage.mockResolvedValue(processed);
+    storeWorkImage.mockResolvedValue({ path: "works/1/u.webp", thumbPath: "works/1/u_s.webp" });
+    expect(await actions.processUpload(1, PATH)).toEqual({ ok: false, message: "실적당 사진은 10장까지입니다." });
+    expect(removeWorkImageFiles).toHaveBeenCalledWith("portfolio", ["works/1/u.webp", "works/1/u_s.webp"]);
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
   it("42501 with a full work gives the per-work message", async () => {
@@ -192,9 +264,9 @@ describe("processUpload", () => {
       { data: { id: 1, is_demo: false } },
       { data: Array.from({ length: 10 }, (_, i) => ({ sort_order: i })) },
     ]);
-    const r = await actions.processUpload(1, "me/abc");
+    const r = await actions.processUpload(1, PATH);
     expect(r).toEqual({ ok: false, message: "실적당 사진은 10장까지입니다." });
-    expect(fake.remove).toHaveBeenCalledWith(["me/abc"]);
+    expect(fake.remove).toHaveBeenCalledWith([PATH]);
     expect(processImage).not.toHaveBeenCalled();
   });
 });
