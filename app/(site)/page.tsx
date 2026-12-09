@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { preload } from "react-dom";
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { telHref } from "@/components/layout/nav";
@@ -10,6 +11,8 @@ import { MainEffects } from "@/components/main/MainEffects";
 export const metadata: Metadata = { title: "자연건축" };
 
 export default async function Page() {
+  // The first hero slide is a CSS background, so the browser would only find it after the CSS loads.
+  preload("/images/portfolio/5842.webp", { as: "image", fetchPriority: "high" });
   const [stats, works] = await Promise.all([getSiteStats(), getWorks()]);
 
   return (
