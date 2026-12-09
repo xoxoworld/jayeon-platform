@@ -14,7 +14,16 @@ export default defineConfig({
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    // portfolio.spec.ts counts public works, so the CMS spec (which publishes and deletes some) runs after it.
+    { name: "chromium", testIgnore: /admin-works\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "works-cms",
+      testMatch: /admin-works\.spec\.ts/,
+      dependencies: ["chromium"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: [
     {
       // The admin visit pages call the API from the server, out of page.route's reach: serve a fake one.
