@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { preload } from "react-dom";
 import type { Metadata } from "next";
@@ -179,7 +180,9 @@ export default async function Page() {
                 {works.slice(0, 8).map((work) => (
                   <div className="swiper-slide" key={work.id}>
                     <Link href={`/portfolio?cat=${work.category}`}>
-                      <div className="main-work__img"><img src={work.images[0]?.thumbUrl ?? work.coverUrl} alt="" loading="lazy" /></div>
+                      <div className="main-work__img">
+                        <Image src={work.images[0]?.thumbUrl ?? work.coverUrl} alt="" fill sizes="(max-width: 768px) 85vw, (max-width: 1280px) 45vw, 30vw" />
+                      </div>
                       <span className="main-work__cate">{work.categoryLabel}</span>
                     </Link>
                   </div>
