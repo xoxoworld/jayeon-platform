@@ -4,7 +4,7 @@ export type WorkSeedRow = {
   legacy_id: number;
   category_slug: string;
   sort_order: number;
-  cover_path: string;
+  cover_path: string | null;
   is_published: true;
   is_seed: true;
 };
@@ -35,7 +35,7 @@ export function mapWorks(
       legacy_id: entry.id,
       category_slug: entry.cat,
       sort_order: index,
-      cover_path: workImagePath(entry.id),
+      cover_path: null,
       is_published: true,
       is_seed: true,
     });

@@ -13,7 +13,7 @@ import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { mapWorks, type LegacyWork } from "../lib/seed/mapWorks";
 import { cleanupFixtures } from "../lib/seed/fixtures";
-import { resetDemo } from "./reset";
+import { cleanupStorage, resetDemo } from "./reset";
 
 const SEED_DIR = path.join(process.cwd(), "supabase/seed");
 const IMAGE_DIR = path.join(process.cwd(), "public/images/portfolio");
@@ -41,6 +41,7 @@ export async function seedDatabase(client: SupabaseClient, input: { works?: Lega
   );
   await cleanupFixtures(client);
   const { inquiries } = await resetDemo(client);
+  await cleanupStorage(client);
 
   return { categories: categories.length, works: rows.length, faqs: faqs.length, inquiries };
 }
