@@ -42,6 +42,7 @@ export async function seedDatabase(client: SupabaseClient, input: { works?: Lega
   await cleanupFixtures(client);
   const { inquiries } = await resetDemo(client);
   await cleanupStorage(client);
+  check(await client.rpc("rebuild_demo_content"), "rebuild demo faqs and stats");
 
   return { categories: categories.length, works: rows.length, faqs: faqs.length, inquiries };
 }
