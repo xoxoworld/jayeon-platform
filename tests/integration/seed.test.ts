@@ -72,3 +72,21 @@ describe("seed accounts", () => {
     expect(Object.fromEntries(roles.data!.map((r) => [r.id, r.role]))).toEqual({ [ownerId!]: "owner", [demoId!]: "demo" });
   });
 });
+
+describe("seed demo copies", () => {
+  it("seed builds demo copies of faqs and stats", async () => {
+    await admin.from("faqs").delete().eq("is_demo", true);
+    await admin.from("site_stats").delete().eq("is_demo", true);
+    await seedDatabase(admin);
+    const faqCols = "question, answer, sort_order, is_published";
+    const realFaqs = (await admin.from("faqs").select(faqCols).eq("is_demo", false).order("sort_order").order("id")).data!;
+    const demoFaqs = (await admin.from("faqs").select(faqCols).eq("is_demo", true).order("sort_order").order("id")).data!;
+    expect(realFaqs.length).toBeGreaterThan(0);
+    expect(demoFaqs).toEqual(realFaqs);
+    const statCols = "key, label, value, suffix, sort_order";
+    const realStats = (await admin.from("site_stats").select(statCols).eq("is_demo", false).order("key")).data!;
+    const demoStats = (await admin.from("site_stats").select(statCols).eq("is_demo", true).order("key")).data!;
+    expect(realStats.length).toBeGreaterThan(0);
+    expect(demoStats).toEqual(realStats);
+  });
+});
