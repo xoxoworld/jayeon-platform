@@ -103,3 +103,29 @@ describe("faq actions", () => {
     expect(await actions.updateFaq(3, null, form(valid))).toEqual({ ok: false, message: "저장하지 못했습니다." });
   });
 });
+
+describe("faq actions (cache tag and role-specific messages)", () => {
+  it("non-demo 42501 on create is a plain save failure", async () => {
+    as("owner", [{ error: { code: "42501", message: "rls" } }]);
+    expect(await actions.createFaq(null, form(valid))).toEqual({ ok: false, message: "저장하지 못했습니다." });
+  });
+
+  it("owner update and delete call updateTag(faqs)", async () => {
+    as("owner", [{ data: [{ id: 3, is_demo: false }] }]);
+    expect(await actions.updateFaq(3, null, form(valid))).toEqual({ ok: true });
+    expect(updateTag).toHaveBeenCalledTimes(1);
+    expect(updateTag).toHaveBeenCalledWith("faqs");
+    updateTag.mockClear();
+    as("owner", [{ data: [{ id: 3, is_demo: false }] }]);
+    expect(await actions.deleteFaq(3, new FormData())).toEqual({ ok: true });
+    expect(updateTag).toHaveBeenCalledWith("faqs");
+  });
+
+  it("demo update and delete do not call updateTag", async () => {
+    as("demo", [{ data: [{ id: 4, is_demo: true }] }]);
+    expect(await actions.updateFaq(4, null, form(valid))).toEqual({ ok: true });
+    as("demo", [{ data: [{ id: 4, is_demo: true }] }]);
+    expect(await actions.deleteFaq(4, new FormData())).toEqual({ ok: true });
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+});

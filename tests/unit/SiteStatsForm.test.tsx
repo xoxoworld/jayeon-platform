@@ -32,4 +32,13 @@ describe("SiteStatsForm", () => {
     fireEvent.submit(container.querySelector("form")!);
     expect(await screen.findByText("저장했습니다.")).toBeTruthy();
   });
+
+  it("hides the success message once a field changes again", async () => {
+    saveSiteStats.mockResolvedValue({ ok: true, message: "저장했습니다." });
+    const { container } = render(<SiteStatsForm stats={stats} />);
+    fireEvent.submit(container.querySelector("form")!);
+    expect(await screen.findByText("저장했습니다.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("projects 값"), { target: { value: "501" } });
+    expect(screen.queryByText("저장했습니다.")).toBeNull();
+  });
 });

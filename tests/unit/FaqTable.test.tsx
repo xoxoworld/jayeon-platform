@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminFaq } from "@/lib/admin/content";
 
+const moveFaq = vi.fn();
+const deleteFaq = vi.fn();
 vi.mock("@/app/admin/(panel)/faqs/actions", () => ({
   createFaq: vi.fn(),
   updateFaq: vi.fn(),
-  deleteFaq: vi.fn(),
-  moveFaq: vi.fn(),
+  deleteFaq: (...a: unknown[]) => deleteFaq(...a),
+  moveFaq: (...a: unknown[]) => moveFaq(...a),
 }));
 const { FaqTable } = await import("@/components/admin/FaqTable");
 
@@ -38,5 +40,38 @@ describe("FaqTable", () => {
     expect(ups[1].disabled).toBe(false);
     expect(downs[1].disabled).toBe(false);
     expect(downs[2].disabled).toBe(true);
+  });
+
+  it("clears the error banner after a successful action", async () => {
+    moveFaq.mockResolvedValueOnce({ ok: false, message: "순서를 바꿀 수 없습니다." }).mockResolvedValueOnce({ ok: true });
+    render(<FaqTable faqs={[faq(1, true), faq(2, true)]} />);
+    const down = () => screen.getAllByRole("button", { name: "아래로" })[0];
+    fireEvent.click(down());
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    await waitFor(() => expect((down() as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(down());
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("clears the error banner when opening the add form", async () => {
+    moveFaq.mockResolvedValueOnce({ ok: false, message: "순서를 바꿀 수 없습니다." });
+    render(<FaqTable faqs={[faq(1, true), faq(2, true)]} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "아래로" })[0]);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "+ FAQ 추가" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("clears a stale error banner when a delete starts and succeeds", async () => {
+    moveFaq.mockResolvedValueOnce({ ok: false, message: "순서를 바꿀 수 없습니다." });
+    deleteFaq.mockResolvedValueOnce({ ok: true });
+    render(<FaqTable faqs={[faq(1, true), faq(2, true)]} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "아래로" })[0]);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    const del = screen.getAllByRole("button", { name: "삭제" })[0];
+    fireEvent.click(del);
+    fireEvent.click(screen.getByRole("button", { name: "정말 삭제" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(deleteFaq).toHaveBeenCalled();
   });
 });

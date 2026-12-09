@@ -77,7 +77,7 @@ test("owner faq appears on /contact/faq", async ({ page }) => {
   await expect(page.locator(".faq__q")).toHaveCount(seedFaqs.length);
 });
 
-test("demo changes stay off the public site", async ({ page }) => {
+test("demo changes stay off the public site", async ({ page, browser }) => {
   await page.goto("/");
   const publicBefore = await page.locator(".main-stats__num .js-count").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.count));
   await loginAsDemo(page);
@@ -94,6 +94,19 @@ test("demo changes stay off the public site", async ({ page }) => {
     // Visible in the admin screens...
     await page.goto("/admin/settings");
     await expect(page.getByLabel("projects 값")).toHaveValue(newValue);
+
+    // Have the owner save the settings once (unchanged values) so the public cache is invalidated;
+    // otherwise a stale cached page would make the check below pass trivially.
+    const ownerContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+    try {
+      const ownerPage = await ownerContext.newPage();
+      await loginAsOwner(ownerPage);
+      await ownerPage.goto("/admin/settings");
+      await ownerPage.getByRole("button", { name: "저장" }).click();
+      await expect(ownerPage.getByRole("status")).toBeVisible();
+    } finally {
+      await ownerContext.close();
+    }
 
     // ...but not on the public site.
     await page.goto("/");

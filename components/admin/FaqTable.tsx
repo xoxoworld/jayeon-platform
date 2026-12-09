@@ -6,7 +6,7 @@ import type { AdminFaq } from "@/lib/admin/content";
 import { FaqForm } from "./FaqForm";
 
 /** Two clicks to delete (no browser confirm dialog): [삭제] arms it, [정말 삭제] sends it. */
-function DeleteFaqButton({ id, onError }: { id: number; onError: (message: string) => void }) {
+function DeleteFaqButton({ id, onError }: { id: number; onError: (message: string | null) => void }) {
   const [armed, setArmed] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -15,10 +15,11 @@ function DeleteFaqButton({ id, onError }: { id: number; onError: (message: strin
       setArmed(true);
       return;
     }
+    onError(null);
     startTransition(async () => {
       const result = await deleteFaq(id, new FormData());
       setArmed(false);
-      if (result && !result.ok) onError(result.message);
+      onError(result && !result.ok ? result.message : null);
     });
   }
 
@@ -45,18 +46,24 @@ export function FaqTable({ faqs }: { faqs: AdminFaq[] }) {
     setError(null);
     startTransition(async () => {
       const result = await moveFaq(id, direction, new FormData());
-      if (result && !result.ok) setError(result.message);
+      setError(result && !result.ok ? result.message : null);
     });
   }
 
   return (
     <>
       <p className="admin-back">
-        <button type="button" className="admin-btn admin-btn--primary" onClick={() => setAdding((a) => !a)}>
+        <button type="button" className="admin-btn admin-btn--primary" onClick={() => {
+            setError(null);
+            setAdding((a) => !a);
+          }}>
           + FAQ 추가
         </button>
       </p>
-      {adding && <FaqForm action={createFaq} onDone={() => setAdding(false)} onCancel={() => setAdding(false)} />}
+      {adding && <FaqForm action={createFaq} onDone={() => {
+          setError(null);
+          setAdding(false);
+        }} onCancel={() => setAdding(false)} />}
       {error && (
         <p className="admin-alert" role="alert">
           {error}
@@ -104,7 +111,10 @@ export function FaqTable({ faqs }: { faqs: AdminFaq[] }) {
                     <button
                       type="button"
                       className="admin-btn"
-                      onClick={() => setEditingId(editingId === f.id ? null : f.id)}
+                      onClick={() => {
+                        setError(null);
+                        setEditingId(editingId === f.id ? null : f.id);
+                      }}
                     >
                       수정
                     </button>{" "}
@@ -117,7 +127,10 @@ export function FaqTable({ faqs }: { faqs: AdminFaq[] }) {
                       <FaqForm
                         faq={f}
                         action={updateFaq.bind(null, f.id)}
-                        onDone={() => setEditingId(null)}
+                        onDone={() => {
+                          setError(null);
+                          setEditingId(null);
+                        }}
                         onCancel={() => setEditingId(null)}
                       />
                     </td>
