@@ -21,6 +21,7 @@ export default async function WorkDetailPage(props: PageProps<"/admin/works/[id]
   if (!Number.isInteger(id) || id <= 0) notFound();
   const [work, categories] = await Promise.all([getAdminWork(supabase, id), getCategories()]);
   if (!work) notFound();
+  const photosLocked = profile.role === "demo" && !work.isDemo;
 
   return (
     <>
@@ -38,7 +39,12 @@ export default async function WorkDetailPage(props: PageProps<"/admin/works/[id]
         <h2 id="photos-title" className="admin-panel__title">
           사진
         </h2>
-        <WorkPhotos workId={id} images={work.images} disabled={profile.role === "demo" && work.isSeed} />
+        {photosLocked && (
+          <p className="admin-note" role="note">
+            데모 계정은 직접 만든 실적에만 사진을 올릴 수 있습니다.
+          </p>
+        )}
+        <WorkPhotos workId={id} images={work.images} disabled={photosLocked} />
       </section>
       <DeleteWorkButton id={id} />
     </>

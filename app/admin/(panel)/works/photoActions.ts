@@ -29,6 +29,14 @@ async function editDenial(supabase: Admin["supabase"], role: Admin["profile"]["r
   return fail(role === "demo" ? MSG_DEMO_EDIT : "수정할 수 없는 실적입니다.");
 }
 
+// Demo accounts share a daily upload cap; asking up front keeps a capped demo from
+// downloading, resizing and storing a photo that the work_images insert would refuse.
+async function quotaDenial(supabase: Admin["supabase"]) {
+  const { data, error } = await supabase.rpc("demo_upload_allowed");
+  if (error) return fail("업로드를 준비하지 못했습니다.");
+  return data === true ? null : fail(MSG_DEMO_CAP);
+}
+
 /**
  * Photo mutations. Reads and the work_images writes run as the signed-in user
  * (RLS decides); only the storage writes go through imageStore.
@@ -43,6 +51,8 @@ export async function requestUpload(
 
   const denied = await editDenial(supabase, profile.role, workId);
   if (denied) return denied;
+  const capped = await quotaDenial(supabase);
+  if (capped) return capped;
 
   const { data: work } = await supabase.from("works").select("id, is_demo").eq("id", workId).maybeSingle();
   if (!work) return fail("수정할 수 없는 실적입니다.");
@@ -92,6 +102,8 @@ export async function processUpload(
   try {
     const denied = await editDenial(supabase, profile.role, workId);
     if (denied) return denied;
+    const capped = await quotaDenial(supabase);
+    if (capped) return capped;
 
     const { data: work } = await supabase.from("works").select("id, is_demo").eq("id", workId).maybeSingle();
     if (!work) return fail("수정할 수 없는 실적입니다.");
@@ -157,6 +169,7 @@ export async function processUpload(
 
 export async function moveImage(imageId: number, to: "up" | "down" | "first"): Promise<PhotoResult> {
   const { supabase, profile } = await requireAdmin();
+  if (to !== "up" && to !== "down" && to !== "first") return fail("잘못된 요청입니다.");
   const { data: img } = await supabase
     .from("work_images")
     .select("work_id, works(is_demo)")
@@ -178,10 +191,9 @@ export async function moveImage(imageId: number, to: "up" | "down" | "first"): P
   if (index < 0) return fail("사진을 찾을 수 없습니다.");
 
   const target = to === "first" ? 0 : to === "up" ? index - 1 : index + 1;
-  if (target >= 0 && target < order.length && target !== index) {
-    order.splice(index, 1);
-    order.splice(target, 0, imageId);
-  }
+  if (target < 0 || target >= order.length || target === index) return { ok: true }; // nothing moves
+  order.splice(index, 1);
+  order.splice(target, 0, imageId);
 
   for (let i = 0; i < order.length; i++) {
     if (current.get(order[i]) === i) continue;

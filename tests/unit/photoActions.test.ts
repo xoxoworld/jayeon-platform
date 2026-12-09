@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Result = { data?: unknown; error?: { code?: string; message: string } | null };
 
-function fakeSupabase(results: Result[], canEdit = true) {
+function fakeSupabase(results: Result[], canEdit = true, quota: boolean | "error" = true) {
   const calls: string[] = [];
   const queue = [...results];
   const chain: Record<string, unknown> = {};
@@ -27,6 +27,9 @@ function fakeSupabase(results: Result[], canEdit = true) {
   }));
   const rpc = vi.fn(async (name: string, args: unknown) => {
     calls.push(`rpc(${name},${JSON.stringify(args)})`);
+    if (name === "demo_upload_allowed") {
+      return quota === "error" ? { data: null, error: { message: "boom" } } : { data: quota, error: null };
+    }
     return { data: canEdit, error: null };
   });
   const client = {
@@ -73,8 +76,8 @@ const actions = await import("@/app/admin/(panel)/works/photoActions");
 
 const PATH = "me/123e4567-e89b-42d3-a456-426614174000";
 
-function as(role: "owner" | "staff" | "demo", results: Result[] = [], canEdit = true) {
-  const fake = fakeSupabase(results, canEdit);
+function as(role: "owner" | "staff" | "demo", results: Result[] = [], canEdit = true, quota: boolean | "error" = true) {
+  const fake = fakeSupabase(results, canEdit, quota);
   requireAdmin.mockResolvedValue({ supabase: fake.client, profile: { id: "me", name: "나", role } });
   return fake;
 }
@@ -134,7 +137,52 @@ describe("requestUpload", () => {
   });
 });
 
+const CAP_MSG = "데모 계정의 업로드 한도(30장)에 도달했습니다. 매일 03:00에 초기화됩니다.";
+
+describe("requestUpload quota pre-check", () => {
+  it("demo over the 30-upload cap gets the cap message and no signed URL", async () => {
+    const fake = as("demo", [{ data: { id: 1, is_demo: true } }, { data: [] }], true, false);
+    expect(await actions.requestUpload(1, { size: 1000, type: "image/png" })).toEqual({ ok: false, message: CAP_MSG });
+    expect(fake.calls).toContain("rpc(demo_upload_allowed,undefined)");
+    expect(fake.createSignedUploadUrl).not.toHaveBeenCalled();
+  });
+
+  it("an rpc error is a generic failure", async () => {
+    const fake = as("demo", [{ data: { id: 1, is_demo: true } }, { data: [] }], true, "error");
+    const r = await actions.requestUpload(1, { size: 1000, type: "image/png" });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.message).not.toContain("한도");
+    expect(fake.createSignedUploadUrl).not.toHaveBeenCalled();
+  });
+
+  it("the edit-permission check still comes first", async () => {
+    const fake = as("demo", [], false, false);
+    const r = await actions.requestUpload(1, { size: 1000, type: "image/png" });
+    expect(!r.ok && r.message).toContain("직접 만든 실적만");
+    expect(fake.calls.some((c) => c.startsWith("rpc(demo_upload_allowed"))).toBe(false);
+  });
+});
+
 describe("processUpload", () => {
+  it("quota exhausted: nothing is downloaded or processed and the original is removed", async () => {
+    const fake = as("demo", [{ data: { id: 5, is_demo: true } }, { data: [] }], true, false);
+    expect(await actions.processUpload(5, PATH)).toEqual({ ok: false, message: CAP_MSG });
+    expect(fake.download).not.toHaveBeenCalled();
+    expect(processImage).not.toHaveBeenCalled();
+    expect(storeWorkImage).not.toHaveBeenCalled();
+    expect(fake.remove).toHaveBeenCalledWith([PATH]);
+  });
+
+  it("quota rpc error: generic failure, nothing processed, original removed", async () => {
+    const fake = as("demo", [{ data: { id: 5, is_demo: true } }, { data: [] }], true, "error");
+    const r = await actions.processUpload(5, PATH);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.message).not.toContain("한도");
+    expect(fake.download).not.toHaveBeenCalled();
+    expect(processImage).not.toHaveBeenCalled();
+    expect(fake.remove).toHaveBeenCalledWith([PATH]);
+  });
+
   it.each(["someone-else/abc", "me/../x", "me2/x", "me/", `me/${"a".repeat(36)}/x`, "me/123e4567-e89b-42d3-a456-42661417400g"])(
     "rejects the path %s",
     async (p) => {
@@ -295,6 +343,33 @@ describe("deleteImage", () => {
     ]);
     expect(await actions.deleteImage(3)).toEqual({ ok: true });
     expect(removeWorkImageFiles).toHaveBeenCalledWith("portfolio-demo", ["works/9/a.webp", "works/9/a_s.webp"]);
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("moveImage no-ops and validation", () => {
+  const two = () => [
+    { data: { work_id: 1, works: { is_demo: false } } },
+    { data: [{ id: 10, sort_order: 0 }, { id: 11, sort_order: 1 }] },
+  ];
+
+  it.each([
+    [10, "up"],
+    [10, "first"],
+    [11, "down"],
+  ] as const)("moving %s %s changes nothing: ok without update or revalidate", async (id, to) => {
+    const fake = as("owner", two());
+    expect(await actions.moveImage(id, to)).toEqual({ ok: true });
+    expect(fake.calls.some((c) => c.startsWith("update("))).toBe(false);
+    expect(updateTag).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown direction before touching the database", async () => {
+    const fake = as("owner", two());
+    const r = await actions.moveImage(10, "sideways" as never);
+    expect(r.ok).toBe(false);
+    expect(fake.calls).toEqual([]);
     expect(updateTag).not.toHaveBeenCalled();
   });
 });
