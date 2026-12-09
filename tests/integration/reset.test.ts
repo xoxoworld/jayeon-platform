@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 import { FIXTURE_PREFIX } from "@/lib/seed/fixtures";
-import { resetDemo, restoreDemoCredentials } from "../../scripts/reset";
+import { cleanupStorage, resetDemo, restoreDemoCredentials } from "../../scripts/reset";
 import { anonClient, serviceClient } from "./helpers";
 
 const admin = serviceClient();
@@ -50,6 +50,25 @@ describe("resetDemo", () => {
     expect(left.map((r) => r.name)).toEqual([`${FIXTURE_PREFIX}${RUN}new`]);
   });
 
+  it("reset removes demo works and demo upload counts, keeps owner works", async () => {
+    const base = { category_slug: "residence", is_published: true };
+    const demo = await admin
+      .from("works")
+      .insert({ ...base, title: `${FIXTURE_PREFIX}${RUN}demo` })
+      .select("id")
+      .single();
+    const own = await admin.from("works").insert({ ...base, title: `${FIXTURE_PREFIX}${RUN}own` }).select("id").single();
+    expect(demo.error).toBeNull();
+    expect((await admin.from("works").update({ is_demo: true }).eq("id", demo.data!.id)).error).toBeNull(); // insert trigger forces false
+    expect(own.error).toBeNull();
+    expect((await admin.from("demo_uploads").insert({})).error).toBeNull();
+    await resetDemo(admin);
+    const left = await admin.from("works").select("id").in("id", [demo.data!.id, own.data!.id]);
+    expect(left.data!.map((r) => r.id)).toEqual([own.data!.id]);
+    expect((await admin.from("demo_uploads").select("id", { count: "exact", head: true })).count).toBe(0);
+    await admin.from("works").delete().eq("id", own.data!.id);
+  });
+
   it("anon cannot execute reset_demo_data", async () => {
     const { error } = await anonClient().rpc("reset_demo_data", { p_inquiries: [], p_owner: null });
     expect(error).not.toBeNull();
@@ -69,5 +88,61 @@ describe("restoreDemoCredentials", () => {
       password: process.env.DEMO_PASSWORD!,
     });
     expect(error).toBeNull();
+  });
+});
+
+describe("cleanupStorage", () => {
+  const up = async (bucket: string, p: string) => {
+    const { error } = await admin.storage
+      .from(bucket)
+      .upload(p, new Blob(["x"], { type: "image/webp" }), { upsert: true, contentType: "image/webp" });
+    expect(error).toBeNull();
+  };
+  const exists = async (bucket: string, p: string) => {
+    const i = p.lastIndexOf("/");
+    const { data } = await admin.storage.from(bucket).list(p.slice(0, i), { limit: 1000 });
+    return (data ?? []).some((o) => o.name === p.slice(i + 1));
+  };
+
+  it("empties portfolio-demo, removes stale uploads, keeps fresh ones", async () => {
+    const uid = await demoUserId();
+    const demoFile = `works/999/${RUN}.webp`;
+    const upload = `${uid}/${RUN}.webp`;
+    await up("portfolio-demo", demoFile);
+    await up("uploads", upload);
+    const early = await cleanupStorage(admin);
+    expect(early.demo).toBeGreaterThanOrEqual(1);
+    expect(await exists("portfolio-demo", demoFile)).toBe(false);
+    expect(await exists("uploads", upload)).toBe(true);
+    const late = await cleanupStorage(admin, new Date(Date.now() + 25 * 3600 * 1000));
+    expect(late.uploads).toBeGreaterThanOrEqual(1);
+    expect(await exists("uploads", upload)).toBe(false);
+  });
+
+  it("removes orphan work folders but keeps seed files and live work folders", async () => {
+    const w = await admin
+      .from("works")
+      .insert({ category_slug: "residence", title: `${FIXTURE_PREFIX}${RUN}live` })
+      .select("id")
+      .single();
+    expect(w.error).toBeNull();
+    const live = `works/${w.data!.id}/${RUN}.webp`;
+    const orphan = `works/${900000000 + Math.floor(Math.random() * 90000000)}/${RUN}.webp`;
+    await up("portfolio", live);
+    await up("portfolio", orphan);
+    const seedBefore = ((await admin.storage.from("portfolio").list("works", { limit: 1000 })).data ?? [])
+      .filter((o) => o.id)
+      .map((o) => o.name);
+    expect(seedBefore.length).toBeGreaterThan(0);
+    const res = await cleanupStorage(admin);
+    expect(res.orphans).toBeGreaterThanOrEqual(1);
+    expect(await exists("portfolio", orphan)).toBe(false);
+    expect(await exists("portfolio", live)).toBe(true);
+    const seedAfter = ((await admin.storage.from("portfolio").list("works", { limit: 1000 })).data ?? [])
+      .filter((o) => o.id)
+      .map((o) => o.name);
+    expect(seedAfter).toEqual(expect.arrayContaining(seedBefore));
+    await admin.storage.from("portfolio").remove([live]);
+    await admin.from("works").delete().eq("id", w.data!.id);
   });
 });
