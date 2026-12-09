@@ -6,7 +6,7 @@
 
 - **데모**: https://jayeon-platform.vercel.app
 - **원본 사이트(정적)**: [xoxoworld/JAYEON-CONSTRUCTION](https://github.com/xoxoworld/JAYEON-CONSTRUCTION) — Vite 멀티 페이지 · SCSS · Vanilla JS · GSAP / Swiper / Lenis
-- **현재 단계**: 2단계 완료 — 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
+- **현재 단계**: 3단계 완료 — 관리자 시공실적 CMS(사진 업로드 · 썸네일 처리, 등록하면 공개 페이지에 바로 반영). 앞서 2단계: 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
 - **방문 예약**: https://jayeon-platform.vercel.app/contact/visit — 직접 만들어 배포한 [visit-booking-api](https://github.com/xoxoworld/visit-booking-api)(Express · PostgreSQL, Render + Neon)를 브라우저에서 호출
 - **관리자 데모**: https://jayeon-platform.vercel.app/admin — 로그인 화면에 데모 계정이 채워져 있습니다 (`demo@jayeon-platform.example` / `demo-jayeon-2026`)
 
@@ -32,7 +32,7 @@ flowchart LR
   subgraph Vercel["Vercel · Next.js 16"]
     Public["공개 페이지<br/>시공실적 · FAQ · 회사 소개"]
     Inquiry["견적문의 API<br/>Zod · 허니팟 · 횟수 제한"]
-    Admin["관리자 화면<br/>문의 관리 · 방문 예약 관리"]
+    Admin["관리자 화면<br/>문의 · 방문 예약 · 시공실적 관리"]
   end
 
   subgraph Supabase["Supabase"]
@@ -72,7 +72,7 @@ flowchart LR
 | 문제 | 원본 | 이 프로젝트 |
 | --- | --- | --- |
 | 견적문의가 쌓이지 않음 | Web3Forms로 대표 메일에 바로 전송, 이력 · 상태 관리 불가 | 문의 API → DB 저장, 관리자 화면에서 상태 · 담당자 · 메모 관리 (2단계) |
-| 시공실적 추가가 개발자 작업 | 이미지 변환 → JS 데이터 파일 수정 → 재배포 | DB + Storage 기반 목록 (1단계) → 관리자 CMS (3단계) |
+| 시공실적 추가가 개발자 작업 | 이미지 변환 → JS 데이터 파일 수정 → 재배포 | DB + Storage 기반 목록 (1단계) → 관리자 CMS (3단계, 사진 업로드 · 자동 리사이즈) |
 | 숫자 · FAQ 하드코딩 | HTML에 직접 작성 | DB에서 읽고 캐시 (1단계) → 관리자 수정 (4단계) |
 
 ## 아키텍처 (1단계)
@@ -94,7 +94,7 @@ flowchart LR
 
 - **공개 데이터는 쿠키 없는 anon 클라이언트로 읽습니다.** `"use cache"` 안에서는 요청별 쿠키를 쓸 수 없고, 공개 데이터라 세션도 필요 없습니다. 권한은 RLS가 지킵니다.
 - **조회에 실패하면 빈 목록을 돌려줍니다.** Supabase가 느리거나 멈춰도 페이지는 렌더되고, 데이터가 없는 섹션만 숨겨집니다.
-- **캐시 태그를 미리 붙여 두었습니다.** 2~4단계의 관리자 수정(Server Actions)이 `updateTag()`로 해당 데이터만 바로 갱신하게 하려는 준비입니다.
+- **캐시 태그를 미리 붙여 두었습니다.** 2~4단계의 관리자 수정(Server Actions)이 `updateTag()`로 해당 데이터만 바로 갱신하게 하려는 준비였고, 3단계의 시공실적 CMS가 `works` 태그에 실제로 씁니다.
 - `/portfolio`는 `?cat=` 때문에 요청 데이터가 필요해서 **부분 프리렌더(PPR)** 되고, 나머지 페이지는 정적으로 프리렌더됩니다.
 
 ## 2단계: 문의 접수 + 관리자
@@ -114,6 +114,35 @@ flowchart LR
 - **권한은 DB가 강제합니다.** 관리자 화면은 service role을 쓰지 않고, 로그인한 사용자의 세션으로만 조회 · 변경합니다. 화면에서 버튼을 숨기지 않고, 막는 일은 RLS가 합니다. `proxy.ts`의 리다이렉트는 편의 기능이고, 각 페이지와 Action은 `requireAdmin()`으로 세션 · 프로필을 다시 확인합니다.
 - **상태 이력은 트리거가 씁니다.** `status`가 바뀌면 DB 트리거가 이력 행을 남깁니다. 사용자는 일반 메모(`kind='note'`)만 직접 쓸 수 있어서, API를 직접 불러도 이력을 건너뛰거나 위조할 수 없습니다.
 - **RLS로 막힌 삭제는 에러가 아니라 "0건 삭제"입니다.** 그래서 삭제 Action은 지워진 행 수를 확인하고, 0건이면 "DB 권한으로 차단됨" 안내를 보여줍니다.
+
+## 3단계: 시공실적 CMS
+
+관리자(`/admin/works`)에서 시공실적을 등록 · 수정 · 삭제하고 사진을 올립니다. 분야 탭(`?cat=`), 사진 여러 장 업로드(장마다 올리는 중 · 처리 중 · 완료 · 실패 이유 표시), 순서 ↑ ↓ · 대표로 · 삭제, 두 번 눌러야 지워지는 실적 삭제를 지원합니다. owner · staff의 변경은 `updateTag("works")`로 공개 `/portfolio`에 바로 반영되고, 사진이 없는 실적은 공개 목록에서 숨겨집니다.
+
+```mermaid
+flowchart LR
+  Browser["브라우저<br/>사진 선택"] -->|"requestUpload (한도 확인)"| SA["Server Action<br/>(세션)"]
+  SA -->|"서명 업로드 URL"| Browser
+  Browser -->|"원본 업로드"| Up[("uploads 버킷<br/>비공개 · 본인 폴더")]
+  Browser -->|"processUpload"| SA
+  SA -->|"sharp: EXIF 회전 · 메타 제거<br/>긴 변 1280 + 썸네일 폭 640 (webp)"| Store["lib/supabase/imageStore.ts<br/>(service role)"]
+  Store --> B1[("portfolio<br/>공개")]
+  Store --> B2[("portfolio-demo<br/>비공개")]
+  SA -->|"세션으로 work_images insert (RLS)"| PG[("Postgres")]
+  SA -.->|"owner · staff만"| Tag["updateTag(works)"]
+```
+
+- **원본은 브라우저가 Storage로 직접 올립니다.** 서버는 서명 업로드 URL만 발급하고, 올라온 원본을 받아 `sharp`로 변환합니다. 파일 본문이 Server Action 요청 크기 제한을 지나가지 않습니다.
+- **이미지 처리 규칙**: 큰 이미지는 긴 변 1280px(작으면 키우지 않음), 썸네일은 폭 640px, 둘 다 webp입니다. EXIF 회전을 적용하고 메타데이터는 지우며, 압축 폭탄을 막으려고 `limitInputPixels`를 4천만 픽셀로 제한합니다. 파일은 10 MB 이하의 JPG · PNG · WebP, 실적당 사진은 10장까지입니다. 처리 중 실패하면 만든 파일과 원본을 지웁니다.
+- 저장 경로는 `works/<work_id>/<uuid>.webp`와 `..._s.webp`(썸네일)입니다.
+
+| 버킷 | 공개 | 용도 | 쓰기 |
+| --- | --- | --- | --- |
+| `portfolio` | 공개 | 시드와 owner · staff 실적의 변환 이미지 | service role(`imageStore`)만 |
+| `portfolio-demo` | 비공개 | 데모 실적의 변환 이미지(관리자 화면에서만 서명 URL로 표시) | service role(`imageStore`)만 |
+| `uploads` | 비공개 | 업로드 원본 임시 보관(처리 후 삭제, 10 MB · 이미지 형식만) | 로그인 사용자, 본인 `<uid>/` 폴더만 |
+
+로그인한 사용자(`authenticated`)는 `portfolio` · `portfolio-demo`에 쓰기 · 수정 · 삭제 정책이 없습니다.
 
 ## 방문 예약: 별도 API 서버 연동
 
@@ -161,8 +190,12 @@ flowchart LR
 | inquiries 삭제 | ✗ | **✗** | ✗ | ✓ |
 | inquiry_notes 추가 | ✗ | 본인 이름 · 300자, 데모 한도 안에서 | 본인 이름 | 본인 이름 |
 | profiles 읽기 / 역할 변경 | ✗ / ✗ | 이름 · 역할 / ✗ | 이름 · 역할 / ✗ | 전체 / ✓ |
+| works 읽기 | 공개 · 데모 아님 | 시드 + 본인 데모 실적 | 전체 | 전체 |
+| works 추가 · 수정 | ✗ | 데모 실적만, 5개까지 | ✓ | ✓ |
+| works 삭제 | ✗ | 본인 데모 실적만 | **✗** | ✓ |
+| work_images 추가 · 순서 · 삭제 | ✗ | 데모 실적만, 실적당 10장 · 업로드 30장 | ✓ (실적당 10장) | ✓ (실적당 10장) |
 
-`tests/integration/rls-inquiries.test.ts`가 역할별 테스트 사용자를 만들어 실제 DB에서 허용 · 거부를 검증합니다.
+`tests/integration/rls-inquiries.test.ts`와 시공실적용 RLS 테스트가 역할별 테스트 사용자를 만들어 실제 DB에서 허용 · 거부를 검증합니다.
 
 ### 공개 문의 API
 
@@ -189,12 +222,18 @@ Content-Type: application/json
 
 공개 폼은 로그인 없이 문의를 저장해야 하므로, 서버에 DB 쓰기 권한이 필요합니다. anon 키로 부르는 DB 함수를 만들면 앱에 관리자 키가 없어도 되지만, anon 키는 공개 값이라서 누구나 API를 거치지 않고 그 함수를 직접 부를 수 있습니다. 그러면 IP 횟수 제한과 허니팟을 건너뛰게 됩니다.
 
-그래서 service role 키는 **서버 전용 모듈 `lib/supabase/admin.ts` 하나에만** 두었습니다. 이 모듈은 `submitInquiry()` 하나만 내보내고, `app/api/inquiries/route.ts`에서만 import합니다. 이 규칙은 단위 테스트(`serviceRoleIsolation.test.ts`)가 강제합니다. 다만 키 자체는 DB의 모든 권한을 가집니다. "문의 저장만 한다"는 보장은 Postgres 권한이 아니라 **코드 격리와 테스트**에서 나옵니다.
+그래서 service role 키는 **서버 전용 모듈 두 개에만** 두었습니다.
+
+- `lib/supabase/admin.ts` — `submitInquiry()` 하나만 내보내고, `app/api/inquiries/route.ts`에서만 import합니다.
+- `lib/supabase/imageStore.ts`(3단계) — 변환한 이미지를 `portfolio` · `portfolio-demo` 버킷에 쓰고 지우는 일만 합니다. `app/admin/(panel)/works/actions.ts`와 `photoActions.ts`에서만 import합니다. 로그인한 사용자에게 버킷 쓰기 정책을 주지 않으려고 파일 저장만 이 모듈로 분리했고, 실적과 사진 행은 여전히 사용자 세션과 RLS로 씁니다.
+
+이 규칙은 단위 테스트(`serviceRoleIsolation.test.ts`)가 강제합니다. 다만 키 자체는 DB의 모든 권한을 가집니다. "문의 저장만 한다", "이미지 파일만 다룬다"는 보장은 Postgres 권한이 아니라 **코드 격리와 테스트**에서 나옵니다.
 
 ### 데모 계정의 한계
 
 - 데모 계정은 모두가 같이 쓰는 공개 계정입니다. 매일 03:00(KST)에 시드 문의 · 메모가 초기 상태로 돌아가고, 공개 폼으로 들어온 문의는 7일 뒤 지워집니다.
 - 데모 계정에는 공개 폼으로 들어온 문의가 보이지 않습니다. 미리 넣어 둔 가짜 문의 12건만 보입니다.
+- **데모 실적과 사진은 공개 사이트에 나가지 않습니다.** 데모가 만든 실적은 `is_demo`로 표시되어 공개 읽기 정책에서 빠지고, 사진은 비공개 버킷 `portfolio-demo`에만 저장됩니다. 시드 실적은 읽기만 가능하고(수정 · 삭제하면 "DB 권한으로 차단됨"), 데모는 실적 5개 · 초기화 사이 업로드 30장 · 실적당 10장까지입니다. 매일 03:00(KST)에 데모 실적 · 파일 · 남은 업로드 임시 파일이 지워집니다.
 - 도배를 막으려고 데모 메모는 300자로 제한하고, 데모 계정이 남기는 이력(메모 + 상태 변경)은 초기화 사이 총 100건까지만 허용합니다. 내용 검열은 하지 않습니다.
 - 데모 사용자가 비밀번호를 바꿀 수 있어서, 30분마다 데모 계정 정보를 원래대로 되돌립니다. 그래서 잠겨도 최대 30분입니다. 로그아웃은 `local` 범위라서 다른 방문자의 세션은 끊기지 않습니다.
 - GitHub는 저장소 활동이 60일 동안 없으면 예약 워크플로를 자동으로 끕니다. 그러면 Actions 탭에서 다시 켜야 합니다.
@@ -275,12 +314,13 @@ npm install
 cp .env.example .env.local      # Supabase URL · 키, RATE_LIMIT_SALT, OWNER_* · DEMO_* 계정 값, 방문 예약 API 주소(VISIT_API_URL) 입력
 npx supabase link --project-ref <ref>
 npx supabase db push            # 마이그레이션 적용
-npm run seed                    # 카테고리 · 시공실적 93건 · FAQ · 숫자 + 이미지, 관리자 계정 2개 · 시드 문의 12건 (여러 번 실행해도 안전)
+npm run seed                    # 카테고리 · 시공실적 93건 · FAQ · 숫자 + 이미지, 관리자 계정 2개 · 시드 문의 12건 (운영 DB에서는 처음 한 번만, 아래 주의 참고)
 npm run dev
 ```
 
+- **`npm run seed`는 운영 DB에서 처음 한 번만 쓰세요.** 시드 실적(`is_seed`)을 통째로 교체하므로, 이후 CMS로 시드 실적을 고쳤다면 그 변경이 덮어써집니다. 이미 운영 중인 DB에는 다시 돌리지 말고, 로컬 DB에서는 `npm run seed:local`을 자유롭게 쓰세요.
 - 시드는 DB 함수 `reseed_public_content` 한 번으로 **한 트랜잭션** 안에서 교체합니다. 중간에 실패하면 롤백되어 공개 사이트가 빈 목록을 보지 않습니다. 중단된 테스트가 남긴 `__test__` 행도 함께 정리합니다.
-- 공개 페이지는 `cacheLife("max")`로 캐시되므로, **배포된 사이트에 재시드 결과를 반영하려면 다시 배포**해야 합니다(관리자 수정 시 `updateTag`로 즉시 갱신하는 것은 3단계).
+- 공개 페이지는 `cacheLife("max")`로 캐시되므로, **배포된 사이트에 재시드 결과를 반영하려면 다시 배포**해야 합니다(관리자가 실적을 바꾸면 3단계의 `updateTag`로 즉시 갱신됩니다).
 - 통합 테스트는 **로컬 Supabase**(Docker)에서 돌립니다. 테스트가 행을 만들고 지우므로 공개 데모 DB와 분리했고, 로컬 주소가 아니면 실행을 거부합니다(일부러 원격에서 돌릴 때만 `ALLOW_REMOTE_TEST_DB=1`). CI도 같은 방식입니다.
 
 ```bash
@@ -292,10 +332,10 @@ npm run test:int
 
 | 명령 | 내용 |
 | --- | --- |
-| `npm run test:unit` | 컴포넌트 · 유틸 단위 테스트 (관리자 예약 `lib/admin/visits.ts` · 시간 입력 · 포맷 포함) |
-| `npm run test:int` | RLS(역할별) · 문의 RPC · 초기화 · API · 액세스 토큰 훅 클레임 통합 테스트 (로컬 Supabase, 위 순서 참고) |
+| `npm run test:unit` | 컴포넌트 · 유틸 단위 테스트 228개 (관리자 예약 · 시간 입력 · 포맷, 실적 폼 · 이미지 한도 · service role 격리 포함) |
+| `npm run test:int` | RLS(문의 · 실적, 역할별) · Storage 정책 · 이미지 저장 · 문의 RPC · 초기화 · API · 액세스 토큰 훅 클레임 통합 테스트 81개 (로컬 Supabase, 위 순서 참고) |
 | `npm run reset` | 데모 초기화 (`-- --credentials-only`: 데모 계정 정보만 복구) |
-| `npm run build && npm run test:e2e` | 공개 페이지 · 문의 제출 · 관리자(로그인, 목록, 상세, 데모 삭제 차단, 예약 관리) E2E (포트 3100). 예약 API는 `tests/e2e/fake-visit-api.mjs` 가짜 서버(포트 4100)로 대체하고 Playwright `webServer`가 함께 띄웁니다. `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
+| `npm run build && npm run test:e2e` | 공개 페이지 · 문의 제출 · 관리자(로그인, 목록, 상세, 데모 삭제 차단, 예약 관리, 시공실적 등록 → 사진 업로드 → 공개 페이지 반영) E2E 59개 (포트 3100). 실적 CMS 시나리오는 별도 Playwright 프로젝트 `works-cms`가 기존 스위트 뒤에 실행하고, 만든 실적은 테스트가 직접 지웁니다. 예약 API는 `tests/e2e/fake-visit-api.mjs` 가짜 서버(포트 4100)로 대체하고 Playwright `webServer`가 함께 띄웁니다. `FORBIDDEN_STRINGS`가 있으면 실제 회사 정보 노출 검사도 실행 |
 
 지도 키(`NEXT_PUBLIC_NAVER_MAP_KEY`, `NEXT_PUBLIC_KAKAO_MAP_KEY`)는 선택입니다. 없으면 주소와 "지도 앱에서 길찾기" 링크가 대신 보입니다.
 
@@ -351,7 +391,7 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - [x] **2단계** — 문의 접수 API(Route Handler · Zod · 요청 횟수 제한 · 허니팟) + 관리자 로그인 · 문의 관리, 역할별 RLS, 데모 계정 · 야간 초기화
 - [x] **방문 예약** — 별도 배포한 visit-booking-api 연동(CORS · 콜드 스타트 · 멱등성 키 · 매일 데모 초기화)
 - [x] **관리자 예약 관리** — 예약 목록 · 취소, 예약 시간 추가 · 삭제, Supabase 토큰을 API가 JWKS로 직접 검증하는 서비스 간 인증
-- [ ] **3단계** — 시공실적 CMS + 이미지 업로드 · 썸네일 처리, `updateTag`로 공개 페이지 즉시 갱신
+- [x] **3단계** — 시공실적 CMS + 이미지 업로드 · 썸네일 처리, `updateTag`로 공개 페이지 즉시 갱신, 데모 실적은 비공개 버킷에 격리
 - [ ] **4단계** — FAQ · 사이트 설정 관리, 테스트 보강
 
 ## 문서
@@ -359,4 +399,5 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - 설계: [`docs/superpowers/specs/2026-12-07-jayeon-platform-design.md`](docs/superpowers/specs/2026-12-07-jayeon-platform-design.md)
 - 1단계 계획: [`docs/superpowers/plans/2026-12-07-stage1-public-site.md`](docs/superpowers/plans/2026-12-07-stage1-public-site.md)
 - 2단계 설계: [`docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md`](docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md) · 계획: [`docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md`](docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md)
+- 3단계 설계: [`docs/superpowers/specs/2026-12-09-stage3-works-cms-design.md`](docs/superpowers/specs/2026-12-09-stage3-works-cms-design.md) · 계획: [`docs/superpowers/plans/2026-12-09-stage3-works-cms.md`](docs/superpowers/plans/2026-12-09-stage3-works-cms.md)
 - 방문 예약 설계: [`docs/superpowers/specs/2026-12-08-visit-booking-design.md`](docs/superpowers/specs/2026-12-08-visit-booking-design.md) · 계획: [`docs/superpowers/plans/2026-12-08-visit-booking.md`](docs/superpowers/plans/2026-12-08-visit-booking.md)
