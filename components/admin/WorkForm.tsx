@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { WorkFormState } from "@/app/admin/(panel)/works/actions";
 import type { AdminWork } from "@/lib/admin/works";
 
@@ -11,7 +11,27 @@ type Props = {
 };
 
 export function WorkForm({ categories, work, action }: Props) {
-  const [state, formAction, pending] = useActionState<WorkFormState, FormData>(action, null);
+  // The form reset leaves a controlled checkbox unchecked in the DOM; remounting it re-applies state.
+  const [round, setRound] = useState(0);
+  const [state, formAction, pending] = useActionState<WorkFormState, FormData>(async (prev, fd) => {
+    const result = await action(prev, fd);
+    setRound((n) => n + 1);
+    return result;
+  }, null);
+  // Controlled: React 19 resets uncontrolled fields after every form action, errors included.
+  const [v, setV] = useState({
+    title: work?.title ?? "",
+    category_slug: work?.categorySlug ?? categories[0]?.slug ?? "",
+    location: work?.location ?? "",
+    completed_on: work?.completedOn ?? "",
+    sort_order: String(work?.sortOrder ?? 0),
+    is_published: work?.isPublished ?? false,
+  });
+  const bind = (k: "title" | "category_slug" | "location" | "completed_on" | "sort_order") => ({
+    name: k,
+    value: v[k],
+    onChange: (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value })),
+  });
   const fields = state && !state.ok ? (state.fields ?? {}) : {};
   const err = (name: string) =>
     fields[name] ? (
@@ -24,12 +44,12 @@ export function WorkForm({ categories, work, action }: Props) {
     <form action={formAction} className="admin-work-form">
       <label className="admin-field">
         <span>제목</span>
-        <input name="title" defaultValue={work?.title ?? ""} maxLength={80} required />
+        <input {...bind("title")} maxLength={80} required />
         {err("title")}
       </label>
       <label className="admin-field">
         <span>분야</span>
-        <select name="category_slug" defaultValue={work?.categorySlug ?? categories[0]?.slug ?? ""}>
+        <select {...bind("category_slug")}>
           {categories.map((c) => (
             <option key={c.slug} value={c.slug}>
               {c.label}
@@ -40,21 +60,27 @@ export function WorkForm({ categories, work, action }: Props) {
       </label>
       <label className="admin-field">
         <span>위치</span>
-        <input name="location" defaultValue={work?.location ?? ""} maxLength={80} />
+        <input {...bind("location")} maxLength={80} />
         {err("location")}
       </label>
       <label className="admin-field">
         <span>완료일</span>
-        <input name="completed_on" defaultValue={work?.completedOn ?? ""} placeholder="YYYY-MM-DD" />
+        <input {...bind("completed_on")} placeholder="YYYY-MM-DD" />
         {err("completed_on")}
       </label>
       <label className="admin-field">
         <span>순서</span>
-        <input name="sort_order" type="number" min={0} max={9999} defaultValue={work?.sortOrder ?? 0} />
+        <input {...bind("sort_order")} type="number" min={0} max={9999} />
         {err("sort_order")}
       </label>
       <label className="admin-field admin-field--check">
-        <input type="checkbox" name="is_published" defaultChecked={work?.isPublished ?? false} />
+        <input
+          key={round}
+          type="checkbox"
+          name="is_published"
+          checked={v.is_published}
+          onChange={(e) => setV((p) => ({ ...p, is_published: e.target.checked }))}
+        />
         <span>공개</span>
       </label>
       <div className="admin-controls__row">
