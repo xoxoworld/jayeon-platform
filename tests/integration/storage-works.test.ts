@@ -68,6 +68,47 @@ describe("storage: uploads bucket", () => {
   });
 });
 
+describe("storage: demo pending-upload guard", () => {
+  const put = (u: U, name: string) => {
+    const path = `${u.id}/${TAG}-${name}.jpg`;
+    created.push({ bucket: "uploads", path });
+    return u.client.storage.from("uploads").upload(path, bytes(), { contentType: "image/jpeg" });
+  };
+
+  it("demo can keep 10 originals in its folder; the 11th is refused", async () => {
+    const guarded = await createTestUser("demo", "stcap");
+    for (let i = 0; i < 10; i++) expect((await put(guarded, `d${i}`)).error, `file ${i}`).toBeNull();
+    expect((await put(guarded, "d10")).error).not.toBeNull();
+    // Deleting one frees a slot again.
+    const rm = await guarded.client.storage.from("uploads").remove([`${guarded.id}/${TAG}-d0.jpg`]);
+    expect(rm.error).toBeNull();
+    expect((await put(guarded, "d11")).error).toBeNull();
+  });
+
+  it("owner is not limited", async () => {
+    const big = await createTestUser("owner", "stcap");
+    for (let i = 0; i < 11; i++) expect((await put(big, `o${i}`)).error, `file ${i}`).toBeNull();
+  });
+});
+
+describe("rpc: demo_upload_allowed", () => {
+  it("is false for demo once 30 demo_uploads exist, true for owner and for demo below the cap", async () => {
+    await admin.from("demo_uploads").delete().gte("id", 0);
+    try {
+      expect((await demo.client.rpc("demo_upload_allowed")).data).toBe(true);
+      const rows = await admin.from("demo_uploads").insert(Array.from({ length: 30 }, () => ({})));
+      expect(rows.error).toBeNull();
+      const d = await demo.client.rpc("demo_upload_allowed");
+      expect(d.error).toBeNull();
+      expect(d.data).toBe(false);
+      expect((await owner.client.rpc("demo_upload_allowed")).data).toBe(true);
+      expect((await anon.rpc("demo_upload_allowed")).error).not.toBeNull();
+    } finally {
+      await admin.from("demo_uploads").delete().gte("id", 0);
+    }
+  });
+});
+
 describe("storage: portfolio buckets", () => {
   it("no role can write portfolio or portfolio-demo with a session", async () => {
     for (const u of [owner, staff, demo]) {
