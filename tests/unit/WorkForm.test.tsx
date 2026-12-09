@@ -24,3 +24,24 @@ describe("WorkForm", () => {
     expect(screen.getByText("입력값을 확인해 주세요.")).toBeTruthy();
   });
 });
+
+describe("WorkForm input retention", () => {
+  it("keeps typed values after a validation error", async () => {
+    const action = vi.fn().mockResolvedValue({
+      ok: false,
+      message: "입력값을 확인해 주세요.",
+      fields: { completed_on: "완료일을 YYYY-MM-DD 형식으로 입력해 주세요." },
+    });
+    render(<WorkForm categories={categories} action={action} />);
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: "창고 신축" } });
+    fireEvent.change(screen.getByLabelText("위치"), { target: { value: "경기 화성" } });
+    fireEvent.change(screen.getByLabelText("순서"), { target: { value: "7" } });
+    fireEvent.click(screen.getByLabelText("공개"));
+    (screen.getByRole("button", { name: "저장" }) as HTMLButtonElement).form!.requestSubmit();
+    await screen.findByText("완료일을 YYYY-MM-DD 형식으로 입력해 주세요.");
+    expect((screen.getByLabelText("제목") as HTMLInputElement).value).toBe("창고 신축");
+    expect((screen.getByLabelText("위치") as HTMLInputElement).value).toBe("경기 화성");
+    expect((screen.getByLabelText("순서") as HTMLInputElement).value).toBe("7");
+    expect((screen.getByLabelText("공개") as HTMLInputElement).checked).toBe(true);
+  });
+});
