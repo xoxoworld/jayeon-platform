@@ -292,6 +292,7 @@ erDiagram
     text answer
     int sort_order
     bool is_published
+    bool is_seed
     bool is_demo "데모 사본 여부"
   }
   site_stats {
@@ -304,11 +305,11 @@ erDiagram
   }
 ```
 
-**RLS** — 모든 테이블에 RLS를 켜고, 공개 읽기는 `anon`에게만 **읽기만** 열어 둡니다.
+**RLS** — 모든 테이블에 RLS를 켜고, 공개 정책은 **읽기만** 열어 둡니다. `faqs` · `site_stats`의 공개 읽기는 `anon`에게만 열려 있습니다.
 
-- `works` · `faqs`: `is_published = true`이고 데모 사본이 아닌 행만 (`anon`만 읽음)
-- `site_stats`: 데모 사본이 아닌 행만 (`anon`만 읽음)
-- `work_images`: 소속 시공실적이 공개된 경우에만
+- `works` · `faqs`: `is_published = true`이고 데모 사본이 아닌 행만 (`works`는 `anon` · `authenticated`, `faqs`는 `anon`만)
+- `site_stats`: 데모 사본이 아닌 행만 (`anon`만)
+- `work_images`: 소속 시공실적이 공개된 경우에만 (`anon` · `authenticated`)
 - 쓰기는 관리자가 RLS를 통해 합니다 (`works`는 3단계, `faqs` · `site_stats`는 4단계). 시드와 초기화 스크립트는 그대로 `service_role`을 씁니다
 
 RLS 동작은 `tests/integration/rls-public.test.ts`가 실제 DB에 대고 검증합니다(비공개 행 숨김, anon 쓰기 거부 등).
