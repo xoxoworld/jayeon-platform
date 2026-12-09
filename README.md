@@ -148,7 +148,7 @@ flowchart LR
 
 관리자 `/admin/faqs`에서 FAQ를 추가 · 수정하고 공개 여부와 순서(↑ ↓)를 바꾸며, 두 번 눌러 삭제합니다(새 FAQ는 맨 뒤). `/admin/settings`에서는 메인 숫자 4개의 라벨 · 값 · 접미사를 한 번에 저장하고, 하나라도 실패하면 전부 저장되지 않습니다. owner · staff의 저장은 `updateTag("faqs")` / `updateTag("site-stats")`로 메인과 `/contact/faq`에 바로 반영됩니다.
 
-- **데모는 실제 값의 복사본만 고칩니다.** `faqs` · `site_stats`에 `is_demo` 컬럼을 두어, owner · staff는 실제 행만, demo 계정은 데모 사본만 읽고 고칩니다(RLS). 3단계의 "데모의 변경은 공개 사이트에 닿지 않는다"는 규칙을 지키려고, 실제 데이터를 직접 고치게 하지 않고 사본을 쓰는 방식을 택했습니다. 숫자는 기본키가 `(key, is_demo)`입니다.
+- **데모는 실제 값의 복사본만 고칩니다.** `faqs` · `site_stats`에 `is_demo` 컬럼을 두어, owner · staff는 실제 행만, demo 계정은 데모 사본만 읽고 고칩니다(RLS). 3단계의 데모 변경은 공개 사이트에 닿지 않는다는 규칙을 지키려고, 실제 데이터를 직접 고치게 하지 않고 사본을 쓰는 방식을 택했습니다. 숫자는 기본키가 `(key, is_demo)`입니다.
 - **공개 읽기 정책은 `to anon`으로만 둡니다.** 로그인 사용자에게도 열어 두면 정책이 OR로 합쳐져 데모 계정이 실제 FAQ를 읽게 되기 때문입니다.
 - **데모 사본은 다시 만듭니다.** 밤 초기화(03:00 KST)와 시드가 `rebuild_demo_content()`로 실제 값을 복사해 데모 사본을 새로 만듭니다.
 - **두 행을 바꾸는 동작은 DB 함수 하나로 처리합니다.** `move_faq`(순서 맞바꾸기)와 `save_site_stats`(숫자 4개 일괄 저장)는 security invoker라서 호출자의 RLS가 그대로 적용되고, 중간에 실패하면 전부 되돌아갑니다.
@@ -274,6 +274,7 @@ erDiagram
     text cover_path
     bool is_published
     bool is_seed
+    bool is_demo "데모 실적 여부"
     int sort_order
   }
   work_images {
@@ -291,10 +292,11 @@ erDiagram
     text answer
     int sort_order
     bool is_published
-    bool is_seed
+    bool is_demo "데모 사본 여부"
   }
   site_stats {
-    text key PK
+    text key PK "기본키는 (key, is_demo)"
+    bool is_demo PK
     text label
     int value
     text suffix
@@ -302,11 +304,12 @@ erDiagram
   }
 ```
 
-**RLS** — 모든 테이블에 RLS를 켜고, `anon` · `authenticated`에는 **읽기만** 허용합니다.
+**RLS** — 모든 테이블에 RLS를 켜고, 공개 읽기는 `anon`에게만 **읽기만** 열어 둡니다.
 
-- `works` · `faqs`: `is_published = true`인 행만
+- `works` · `faqs`: `is_published = true`이고 데모 사본이 아닌 행만 (`anon`만 읽음)
+- `site_stats`: 데모 사본이 아닌 행만 (`anon`만 읽음)
 - `work_images`: 소속 시공실적이 공개된 경우에만
-- 쓰기 정책 없음 → 시드 스크립트만 `service_role`로 씁니다 (공개 콘텐츠 관리자 쓰기는 3 · 4단계)
+- 쓰기는 관리자가 RLS를 통해 합니다 (`works`는 3단계, `faqs` · `site_stats`는 4단계). 시드와 초기화 스크립트는 그대로 `service_role`을 씁니다
 
 RLS 동작은 `tests/integration/rls-public.test.ts`가 실제 DB에 대고 검증합니다(비공개 행 숨김, anon 쓰기 거부 등).
 
