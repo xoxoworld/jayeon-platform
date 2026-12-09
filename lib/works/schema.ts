@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from "./limits";
 
+const isRealDate = (v: string) => {
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+};
 const blankToNull = (v: string) => (v === "" ? null : v);
 
 export const workInputSchema = z.object({
@@ -19,9 +23,7 @@ export const workInputSchema = z.object({
     .string()
     .trim()
     .refine(
-      (v) =>
-        v === "" ||
-        (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))),
+      (v) => v === "" || (/^\d{4}-\d{2}-\d{2}$/.test(v) && isRealDate(v)),
       "완료일을 YYYY-MM-DD 형식으로 입력해 주세요.",
     )
     .transform(blankToNull),
@@ -35,7 +37,7 @@ export const workInputSchema = z.object({
     .transform((v) => (v === "" ? 0 : Number(v)))
     .pipe(
       z
-        .number()
+        .number("순서는 정수로 입력해 주세요.")
         .int("순서는 정수로 입력해 주세요.")
         .min(0, "순서는 0 이상이어야 합니다.")
         .max(9999, "순서는 9999 이하여야 합니다."),

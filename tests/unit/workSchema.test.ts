@@ -92,3 +92,27 @@ describe("uploadRequestSchema", () => {
     ).toBe(true);
   });
 });
+
+describe("workInputSchema field messages", () => {
+  const msg = (fields: Record<string, string>, path: string) => {
+    const r = parseWorkForm(form({ ...base, ...fields }));
+    return r.success
+      ? null
+      : r.error.issues.find((i) => i.path[0] === path)?.message;
+  };
+
+  it("rejects an impossible date 2026-02-31", () => {
+    expect(msg({ completed_on: "2026-02-31" }, "completed_on")).toBe(
+      "완료일을 YYYY-MM-DD 형식으로 입력해 주세요.",
+    );
+    expect(
+      parseWorkForm(form({ ...base, completed_on: "2024-02-29" })).success,
+    ).toBe(true);
+  });
+
+  it("gives non-numeric sort_order a Korean message", () => {
+    expect(msg({ sort_order: "abc" }, "sort_order")).toBe(
+      "순서는 정수로 입력해 주세요.",
+    );
+  });
+});
