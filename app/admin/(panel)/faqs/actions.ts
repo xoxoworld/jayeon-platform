@@ -29,12 +29,12 @@ function invalid(error: { issues: { path: PropertyKey[]; message: string }[] }) 
  * invalidate the public cache tag.
  */
 export async function createFaq(_prev: ContentFormState, formData: FormData): Promise<ContentFormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase, profile } = await requireAdmin();
   const parsed = parseFaqForm(formData);
   if (!parsed.success) return invalid(parsed.error);
   const { data, error } = await supabase.from("faqs").insert(parsed.data).select("id, is_demo").single();
   if (error || !data) {
-    if (error?.code === "42501") {
+    if (error?.code === "42501" && profile.role === "demo") {
       return fail("데모 FAQ는 20개까지 둘 수 있습니다. 매일 03:00에 초기화됩니다.");
     }
     return fail("저장하지 못했습니다.");

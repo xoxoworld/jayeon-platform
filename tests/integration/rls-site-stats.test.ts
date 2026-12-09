@@ -83,7 +83,8 @@ describe("site_stats permissions", () => {
 
   it("save_site_stats changes nothing when one key is refused", async () => {
     const before = await all(false);
-    const bad = [...payload(99), { key: "nope", label: "x", value: 1, suffix: "" }];
+    // 4 entries (the first 3 valid, applied before the refusal), so the all-or-nothing rollback is what is tested.
+    const bad = [...payload(99).slice(0, 3), { key: "nope", label: "x", value: 1, suffix: "" }];
     const { error } = await owner.client.rpc("save_site_stats", { p_stats: bad });
     expect(error?.code).toBe("42501");
     expect(await all(false)).toEqual(before);
@@ -105,6 +106,38 @@ describe("site_stats permissions", () => {
     expect(error?.code).toBe("23514");
     const viaRpc = await owner.client.rpc("save_site_stats", { p_stats: payload(-1) });
     expect(viaRpc.error?.code).toBe("23514");
+  });
+
+  it("direct updates stay inside the caller's scope", async () => {
+    const realBefore = await all(false);
+    const demoBefore = await all(true);
+    const d = await demo.client.from("site_stats").update({ value: 1 }).eq("is_demo", false).select();
+    expect(d.data ?? []).toEqual([]);
+    for (const who of [owner, staff]) {
+      const r = await who.client.from("site_stats").update({ value: 1 }).eq("is_demo", true).select();
+      expect(r.data ?? []).toEqual([]);
+    }
+    expect(await all(false)).toEqual(realBefore);
+    expect(await all(true)).toEqual(demoBefore);
+  });
+
+  it("demo cannot flip is_demo (column grant)", async () => {
+    const r = await demo.client.from("site_stats").update({ is_demo: false }).eq("key", "career");
+    expect(r.error?.code).toBe("42501");
+  });
+
+  it("over-long label or suffix is rejected", async () => {
+    const a = await demo.client.rpc("save_site_stats", { p_stats: payload(1, "x".repeat(31)) });
+    expect(a.error?.code).toBe("23514");
+    const b = await demo.client.rpc("save_site_stats", { p_stats: payload(1).map((s) => ({ ...s, suffix: "s".repeat(11) })) });
+    expect(b.error?.code).toBe("23514");
+  });
+
+  it("save_site_stats requires an array of exactly 4", async () => {
+    for (const bad of [[], payload(1).slice(0, 3), { key: "career" }]) {
+      const r = await owner.client.rpc("save_site_stats", { p_stats: bad });
+      expect(r.error?.code).toBe("22023");
+    }
   });
 
   it("seed upsert keeps demo rows", async () => {

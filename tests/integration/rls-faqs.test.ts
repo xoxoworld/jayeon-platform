@@ -195,3 +195,63 @@ describe("move_faq", () => {
     await cleanTagged();
   });
 });
+
+describe("direct PostgREST path (isolation)", () => {
+  it("demo cannot flip is_demo on its own row (column grant)", async () => {
+    const f = await mustInsertFaq(demo.client, "col-d");
+    const r = await demo.client.from("faqs").update({ is_demo: false }).eq("id", f.id);
+    expect(r.error?.code).toBe("42501");
+    await cleanTagged();
+  });
+
+  it("demo insert with is_seed is refused", async () => {
+    const r = await insertFaq(demo.client, "seed-d", { is_seed: true });
+    expect(r.error?.code).toBe("42501");
+  });
+
+  it("demo bulk update cannot touch real faqs", async () => {
+    const f = await mustInsertFaq(owner.client, "bulk-r");
+    const r = await demo.client.from("faqs").update({ answer: "hacked" }).eq("is_demo", false).select("id");
+    expect(r.data ?? []).toEqual([]);
+    const { data } = await admin.from("faqs").select("answer").eq("id", f.id).single();
+    expect(data!.answer).toBe("a");
+    await cleanTagged();
+  });
+
+  it("owner and staff cannot touch demo faqs", async () => {
+    const f = await mustInsertFaq(demo.client, "bulk-d");
+    for (const u of [owner, staff]) {
+      const r = await u.client.from("faqs").update({ answer: "hacked" }).eq("is_demo", true).select("id");
+      expect(r.data ?? []).toEqual([]);
+    }
+    const { data } = await admin.from("faqs").select("answer").eq("id", f.id).single();
+    expect(data!.answer).toBe("a");
+    await cleanTagged();
+  });
+
+  it("staff can update and move a real faq, but not update a demo faq", async () => {
+    const a = await mustInsertFaq(owner.client, "st-a");
+    const b = await mustInsertFaq(owner.client, "st-b");
+    const upd = await staff.client.from("faqs").update({ answer: "staff-edit" }).eq("id", a.id).select("id");
+    expect(upd.data).toHaveLength(1);
+    const mv = await staff.client.rpc("move_faq", { p_id: b.id, p_direction: "up" });
+    expect(mv.data).toBe(true);
+    expect(await sortOf(b.id)).toBe(a.sort_order);
+    const d = await mustInsertFaq(demo.client, "st-d");
+    const dr = await staff.client.from("faqs").update({ answer: "hacked" }).eq("id", d.id).select("id");
+    expect(dr.data ?? []).toEqual([]);
+    await cleanTagged();
+  });
+});
+
+describe("length limits", () => {
+  it("an over-long or empty question/answer is rejected by the database", async () => {
+    const longAnswer = await insertFaq(demo.client, "len-a", { answer: "x".repeat(2001) });
+    expect(longAnswer.error?.code).toBe("23514");
+    const longQuestion = await admin.from("faqs").insert({ question: "q".repeat(201), answer: "a", is_demo: true });
+    expect(longQuestion.error?.code).toBe("23514");
+    const empty = await admin.from("faqs").insert({ question: `${TAG}-e`, answer: "", is_demo: true });
+    expect(empty.error?.code).toBe("23514");
+    await cleanTagged();
+  });
+});

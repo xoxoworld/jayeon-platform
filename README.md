@@ -337,7 +337,7 @@ npm run seed                    # 카테고리 · 시공실적 93건 · FAQ · �
 npm run dev
 ```
 
-- **`npm run seed`는 운영 DB에서 처음 한 번만 쓰세요.** 시드 실적(`is_seed`)을 통째로 교체하므로, 이후 CMS로 시드 실적을 고쳤다면 그 변경이 덮어써집니다. 이미 운영 중인 DB에는 다시 돌리지 말고, 로컬 DB에서는 `npm run seed:local`을 자유롭게 쓰세요.
+- **`npm run seed`는 운영 DB에서 처음 한 번만 쓰세요.** 시드 실적(`is_seed`)을 통째로 교체하므로, 이후 CMS로 시드 실적을 고쳤다면 그 변경이 덮어써집니다. 4단계 이후에는 운영 DB에 돌리면 **관리자가 입력한 실제 메인 숫자도 `stats.json` 값으로 덮어쓰고**(upsert), 시드 FAQ를 다시 넣어 **고치거나 지운 FAQ가 되돌아오고 순서(`sort_order`)도 초기화**됩니다. 이미 운영 중인 DB에는 다시 돌리지 말고, 로컬 DB에서는 `npm run seed:local`을 자유롭게 쓰세요.
 - 시드는 DB 함수 `reseed_public_content` 한 번으로 **한 트랜잭션** 안에서 교체합니다. 중간에 실패하면 롤백되어 공개 사이트가 빈 목록을 보지 않습니다. 중단된 테스트가 남긴 `__test__` 행도 함께 정리합니다.
 - 공개 페이지는 `cacheLife("max")`로 캐시되므로, **배포된 사이트에 재시드 결과를 반영하려면 다시 배포**해야 합니다(관리자가 실적을 바꾸면 3단계의 `updateTag`로 즉시 갱신됩니다).
 - 통합 테스트는 **로컬 Supabase**(Docker)에서 돌립니다. 테스트가 행을 만들고 지우므로 공개 데모 DB와 분리했고, 로컬 주소가 아니면 실행을 거부합니다(일부러 원격에서 돌릴 때만 `ALLOW_REMOTE_TEST_DB=1`). CI도 같은 방식입니다.
@@ -358,7 +358,7 @@ npm run test:int
 
 지도 키(`NEXT_PUBLIC_NAVER_MAP_KEY`, `NEXT_PUBLIC_KAKAO_MAP_KEY`)는 선택입니다. 없으면 주소와 "지도 앱에서 길찾기" 링크가 대신 보입니다.
 
-## 배포 메모 (3단계)
+## 배포 메모 (3~4단계)
 
 순서가 중요합니다. Vercel은 main에 머지하면 바로 배포하고 `/admin/works`는 새 컬럼이 있어야 동작하므로, **머지보다 마이그레이션이 먼저**입니다.
 
@@ -366,6 +366,8 @@ npm run test:int
 2. 버킷 `uploads` · `portfolio-demo`와 스토리지 정책이 생겼는지 대시보드에서 확인합니다.
 3. Vercel에 `SUPABASE_SERVICE_ROLE_KEY`가 서버 전용 환경 변수로 설정되어 있는지 확인합니다(`NEXT_PUBLIC_` 접두사 금지).
 4. 그다음 main에 머지합니다. 공개 페이지는 `cacheLife("max")`로 캐시되므로 머지로 일어나는 재배포가 곧 반영 시점입니다.
+
+4단계(FAQ · 사이트 설정)도 같은 순서입니다. `/admin/faqs` · `/admin/settings`는 새 컬럼(`is_demo`)과 DB 함수(`move_faq` · `save_site_stats`)가 있어야 하므로, (1) 머지 전에 `npx supabase db push --remote`로 4단계 마이그레이션(`20261212000001` ~ `20261212000004`)을 적용하고, (2) 그다음 main에 머지하고, (3) 데모 사본을 만들도록 초기화 워크플로(`reset.yml`)를 한 번 실행합니다.
 
 ## 트러블슈팅
 

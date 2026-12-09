@@ -17,15 +17,20 @@ export function SiteStatsForm({ stats }: { stats: AdminStat[] }) {
     }
     return init;
   });
-  const [state, formAction, pending] = useActionState<ContentFormState, FormData>(
-    (prev, fd) => saveSiteStats(prev, fd),
-    null,
-  );
+  // The success message describes the saved values: hide it as soon as a field changes again.
+  const [edited, setEdited] = useState(false);
+  const [state, formAction, pending] = useActionState<ContentFormState, FormData>((prev, fd) => {
+    setEdited(false);
+    return saveSiteStats(prev, fd);
+  }, null);
   const fields = state && !state.ok ? (state.fields ?? {}) : {};
   const bind = (name: string) => ({
     name,
     value: v[name] ?? "",
-    onChange: (e: { target: { value: string } }) => setV((p) => ({ ...p, [name]: e.target.value })),
+    onChange: (e: { target: { value: string } }) => {
+      setEdited(true);
+      setV((p) => ({ ...p, [name]: e.target.value }));
+    },
   });
   const err = (...names: string[]) =>
     names.map((n) =>
@@ -74,7 +79,7 @@ export function SiteStatsForm({ stats }: { stats: AdminStat[] }) {
         <button type="submit" className="admin-btn admin-btn--primary" disabled={pending}>
           저장
         </button>
-        {state?.ok && state.message && (
+        {state?.ok && state.message && !edited && (
           <span className="admin-alert admin-alert--ok" role="status">
             {state.message}
           </span>
