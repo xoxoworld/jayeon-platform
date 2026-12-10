@@ -9,7 +9,7 @@ export function Footer() {
       <footer className="footer">
         <div className="inner">
           <div className="footer__top">
-            <img src="/images/common/logo-white.png" alt={SITE.name} className="footer__logo" />
+            <img src="/images/common/logo-white.webp" alt={SITE.name} className="footer__logo" width={140} height={40} />
             <ul className="footer__menu">
               {NAV.map((item) => (
                 <li key={item.href}>
