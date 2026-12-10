@@ -153,6 +153,45 @@ flowchart LR
 - **데모 사본은 다시 만듭니다.** 밤 초기화(03:00 KST)와 시드가 `rebuild_demo_content()`로 실제 값을 복사해 데모 사본을 새로 만듭니다.
 - **두 행을 바꾸는 동작은 DB 함수 하나로 처리합니다.** `move_faq`(순서 맞바꾸기)와 `save_site_stats`(숫자 4개 일괄 저장)는 security invoker라서 호출자의 RLS가 그대로 적용되고, 중간에 실패하면 전부 되돌아갑니다.
 
+## 성능 · 접근성 (Lighthouse)
+
+디자인은 그대로 두고 공개 페이지의 모바일 성능 · 접근성 · SEO 기본기를 손봤습니다(#15, #16). 2026-12-10에 Lighthouse 12로 같은 조건에서 3회씩 재고 중앙값을 적었습니다. 전: 개선 전 운영 배포, 후: #16 배포(둘 다 Vercel 배포 고유 주소).
+
+**모바일**
+
+| 페이지 | 성능 | LCP | CLS | 접근성 |
+| --- | --- | --- | --- | --- |
+| / | 74 → **94** | 7.6 → **3.1 s** | 0.002 → 0.002 | 97 → **100** |
+| /portfolio | 60 → **95** | 5.3 → **2.9 s** | 0.501 → **0** | 96 → **100** |
+| /contact | 79 → **96** | 5.5 → **2.8 s** | 0.001 → 0 | 96 → **100** |
+| /contact/faq | 76 → **97** | 5.3 → **2.7 s** | 0.001 → 0 | 96 → **100** |
+| /company | 77 → **97** | 6.3 → **2.6 s** | 0.001 → 0 | 96 → **100** |
+| /business | 76 → **95** | 6.5 → **2.9 s** | 0.004 → 0 | 96 → **100** |
+
+데스크톱 성능은 89~98 → 99~100입니다. 배포 고유 주소에는 Vercel이 `x-robots-tag: noindex`를 붙여 SEO 항목 하나(크롤링 허용)가 항상 떨어지므로 SEO 점수는 표에서 뺐습니다.
+
+**무엇을 왜 바꿨나**
+
+- **메인 LCP는 시뮬레이션이 무엇을 세는지부터 확인했습니다.** 실제 브라우저에서는 제목이 0.2초 안에 보였지만, Lighthouse의 느린 모바일 시뮬레이션은 첫 화면 전에 시작된 요청을 모두 LCP 경로에 넣습니다. 요청을 하나씩 막아 보니 외부 폰트 CSS(막으면 6.3 → 3.7 s)와 첫 화면 전에 받던 이미지 약 1.8MB가 원인이었습니다.
+- **폰트가 첫 화면을 막지 않게 했습니다.** Montserrat는 `next/font`로 직접 호스팅하고, 한글 Pretendard는 CDN을 유지하되 `media="print"`로 받은 뒤 `all`로 바꿉니다.
+- **메인 이미지는 순서를 정했습니다.** CSS 배경을 `next/image`로 바꿔 화면 크기에 맞는 파일을 받고, 첫 슬라이드만 먼저 받습니다. 나머지 슬라이드와 아래 섹션 이미지는 페이지 load 뒤에 붙입니다(`AfterLoad`). 상자 크기는 CSS가 잡고 있어 레이아웃은 밀리지 않습니다.
+- **히어로 슬라이드를 잘랐습니다.** 첫 슬라이드는 `scale(1.15)`로 화면보다 커서 Chrome이 LCP 후보에서 빼고, Swiper가 시작되기 전 옆 슬라이드가 약 29px 삐져나와 LCP가 되고 있었습니다. 슬라이드마다 `overflow: hidden`을 줬습니다.
+- **서브 페이지 상단 배경**을 CSS 배경에서 `next/image`(`priority`)로 바꿔 HTML에서 바로 발견되게 했습니다.
+- **CLS**: 시공실적 목록의 로딩 자리와 메인 실적 썸네일의 크기를 미리 잡았습니다(/portfolio 0.501 → 0).
+- **접근성**: 공통 회색 `#777` → `#737373`(4.7:1), 푸터 저작권 문구 투명도 0.35 → 0.5(5.2:1). 로고 PNG(143 · 211KB)는 표시 크기 2배 WebP(약 10KB)로 바꿨습니다.
+- **SEO 기본**: `robots.txt`(`/admin` · `/api` 차단), 공개 9개 경로 sitemap, 페이지별 설명, 1200×630 OG 이미지.
+
+**측정 방법**
+
+Lighthouse는 의존성에 넣지 않았습니다. 임시 폴더에 `npm i lighthouse@12`를 설치하고 실행합니다.
+
+```bash
+LIGHTHOUSE_DIR=<lighthouse를 설치한 폴더> CHROME_PATH=<chrome.exe> \
+  node scripts/lighthouse.mjs https://jayeon-platform.vercel.app --runs 3
+```
+
+보호된 Vercel 미리보기는 공유 링크(`?_vercel_share=...`)를 `LH_SETUP_URL`로 넘기면 측정 전에 한 번 열어 쿠키를 받습니다. 다른 호스트(로그인 페이지)로 넘어가면 스크립트가 실패합니다.
+
 ## 방문 예약: 별도 API 서버 연동
 
 ```mermaid
@@ -423,6 +462,7 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - [x] **관리자 예약 관리** — 예약 목록 · 취소, 예약 시간 추가 · 삭제, Supabase 토큰을 API가 JWKS로 직접 검증하는 서비스 간 인증
 - [x] **3단계** — 시공실적 CMS + 이미지 업로드 · 썸네일 처리, `updateTag`로 공개 페이지 즉시 갱신, 데모 실적은 비공개 버킷에 격리
 - [x] **4단계** — FAQ · 사이트 설정 관리, `updateTag`로 공개 페이지 즉시 갱신, 데모는 실제 값의 복사본에서만 수정, 테스트 보강
+- [x] **사이트 품질** — 모바일 Lighthouse 성능 60~79 → 94~97, 접근성 100, robots · sitemap · OG 이미지
 
 ## 문서
 
@@ -431,4 +471,5 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - 2단계 설계: [`docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md`](docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md) · 계획: [`docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md`](docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md)
 - 3단계 설계: [`docs/superpowers/specs/2026-12-09-stage3-works-cms-design.md`](docs/superpowers/specs/2026-12-09-stage3-works-cms-design.md) · 계획: [`docs/superpowers/plans/2026-12-09-stage3-works-cms.md`](docs/superpowers/plans/2026-12-09-stage3-works-cms.md)
 - 4단계 설계: [`docs/superpowers/specs/2026-12-10-stage4-faq-settings-design.md`](docs/superpowers/specs/2026-12-10-stage4-faq-settings-design.md) · 계획: [`docs/superpowers/plans/2026-12-10-stage4-faq-settings.md`](docs/superpowers/plans/2026-12-10-stage4-faq-settings.md)
+- 사이트 품질 설계: [`docs/superpowers/specs/2026-12-10-site-quality-design.md`](docs/superpowers/specs/2026-12-10-site-quality-design.md) · 계획: [`docs/superpowers/plans/2026-12-10-site-quality.md`](docs/superpowers/plans/2026-12-10-site-quality.md)
 - 방문 예약 설계: [`docs/superpowers/specs/2026-12-08-visit-booking-design.md`](docs/superpowers/specs/2026-12-08-visit-booking-design.md) · 계획: [`docs/superpowers/plans/2026-12-08-visit-booking.md`](docs/superpowers/plans/2026-12-08-visit-booking.md)
