@@ -6,6 +6,8 @@
 // Lighthouse is deliberately not a project dependency: install it anywhere
 // (`npm i lighthouse@12` in a scratch folder) and point LIGHTHOUSE_DIR at it.
 //
+// LH_WORK_ID=<id> overrides the featured work page (skips the home page lookup).
+//
 // Protected Vercel previews: set LH_SETUP_URL to a share link (`?_vercel_share=...`).
 // It is opened once before measuring so the browser holds the auth cookie;
 // Lighthouse's storage reset keeps cookies.
@@ -27,11 +29,30 @@ if (!base || !lhDir || !Number.isInteger(runs) || runs < 1) {
   process.exit(1);
 }
 
-const pages = await (async () => {
-  const id = (await (await fetch(`${base}/`)).text()).match(/href="\/portfolio\/(\d+)"/)?.[1];
-  if (!id) throw new Error("no featured work link on the home page: seed works and mark some featured");
-  return PAGES.map((p) => p.replace(":featured", id));
-})();
+// The work id: LH_WORK_ID, else the first /portfolio/<id> link on the home page (a featured work).
+async function featuredId() {
+  if (process.env.LH_WORK_ID) return process.env.LH_WORK_ID;
+  const hint = "set LH_WORK_ID=<id> to skip this lookup (protected preview: also LH_SETUP_URL)";
+  let res;
+  try {
+    res = await fetch(`${base}/`);
+  } catch (e) {
+    console.error(`cannot fetch ${base}/ to find a featured work: ${e.message}; ${hint}`);
+    process.exit(1);
+  }
+  if (!res.ok || new URL(res.url).host !== new URL(base).host) {
+    console.error(`${base}/ answered ${res.status} at ${res.url} (a protected preview?); ${hint}`);
+    process.exit(1);
+  }
+  const id = (await res.text()).match(/href="\/portfolio\/(\d+)"/)?.[1];
+  if (!id) {
+    console.error(`no /portfolio/<id> link on the home page: seed works and mark some featured; ${hint}`);
+    process.exit(1);
+  }
+  return id;
+}
+const featured = await featuredId();
+const pages = PAGES.map((p) => p.replace(":featured", featured));
 
 const require = createRequire(join(lhDir, "package.json"));
 const resolve = (name) => pathToFileURL(require.resolve(name)).href;

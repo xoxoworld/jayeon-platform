@@ -207,6 +207,8 @@ LIGHTHOUSE_DIR=<lighthouse를 설치한 폴더> CHROME_PATH=<chrome.exe> \
 
 보호된 Vercel 미리보기는 공유 링크(`?_vercel_share=...`)를 `LH_SETUP_URL`로 넘기면 측정 전에 한 번 열어 쿠키를 받습니다. 다른 호스트(로그인 페이지)로 넘어가면 스크립트가 실패합니다.
 
+상세 페이지는 대표 실적 1건을 홈에서 찾아(첫 `/portfolio/<id>` 링크) 함께 잽니다. id가 DB마다 달라서이고, `LH_WORK_ID=<id>`로 직접 지정할 수도 있습니다.
+
 ## 방문 예약: 별도 API 서버 연동
 
 ```mermaid
