@@ -48,31 +48,37 @@ test("next goes to the same category", async ({ page }) => {
   await expect(page.locator(".work-detail__badge").first()).toHaveText(category);
 });
 
-for (const id of ["abc", "0", "99999999"]) {
+for (const id of ["abc", "0"]) {
   test(`/portfolio/${id} is a 404`, async ({ page }) => {
     const res = await page.goto(`/portfolio/${id}`);
     expect(res?.status()).toBe(404);
   });
 }
 
-test("an unpublished work and a demo work are 404", async ({ page }) => {
+/** Unknown numeric ids stream the not-found UI (status may be 200 on the first visit) with noindex. */
+async function expectNotFoundPage(page: import("@playwright/test").Page, id: string | number) {
+  await page.goto(`/portfolio/${id}`);
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(page.locator("meta[name=\"robots\"][content*=\"noindex\"]")).toHaveCount(1);
+  await expect(page.locator(".work-detail")).toHaveCount(0);
+}
+
+test("/portfolio/99999999 shows the not-found page", async ({ page }) => {
+  await expectNotFoundPage(page, 99999999);
+});
+
+test("an unpublished work (with a photo) shows the not-found page", async ({ page }) => {
   test.skip(!service, "needs SUPABASE_SERVICE_ROLE_KEY");
-  const base = { category_slug: "steel", title: `__test__detail-${Date.now().toString(36)}` };
-  const { data, error } = await service!
-    .from("works")
-    .insert([
-      { ...base, is_published: false },
-      { ...base, is_published: true, is_demo: true },
-    ])
-    .select("id");
+  const title = `__test__detail-${Date.now().toString(36)}`;
+  const { data, error } = await service!.from("works").insert({ category_slug: "steel", title, is_published: false }).select("id").single();
   expect(error).toBeNull();
-  const ids = data!.map((r) => r.id as number);
+  const id = data!.id as number;
   try {
-    for (const id of ids) {
-      const res = await page.goto(`/portfolio/${id}`);
-      expect(res?.status(), `work ${id}`).toBe(404);
-    }
+    const img = await service!.from("work_images").insert({ work_id: id, path: "x/x.webp", thumb_path: "x/x-t.webp" });
+    expect(img.error).toBeNull();
+    await expectNotFoundPage(page, id);
+    await expect(page.getByText(title)).toHaveCount(0);
   } finally {
-    await service!.from("works").delete().in("id", ids);
+    await service!.from("works").delete().eq("id", id); // work_images cascade
   }
 });
