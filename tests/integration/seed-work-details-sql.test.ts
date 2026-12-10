@@ -29,16 +29,16 @@ afterAll(async () => {
 
 describe("work details fill migration", () => {
   it("fills dates and status together when the seed row has none yet", async () => {
-    // 5878 is in_progress in work-details.json; 5875 is completed.
+    // 5878 is in_progress in work-details.json; 5872 is completed.
     await setRow(5878, { started_on: null, completed_on: null, status: "completed" });
-    await setRow(5875, { started_on: null, completed_on: null, status: "completed" });
+    await setRow(5872, { started_on: null, completed_on: null, status: "completed" });
     runFill();
-    expect(await datesOf(5878)).toEqual({ started_on: "2026-10-12", completed_on: null, status: "in_progress" });
-    expect(await datesOf(5875)).toEqual({ started_on: "2025-06-09", completed_on: "2025-07-25", status: "completed" });
+    expect(await datesOf(5878)).toEqual({ started_on: "2026-11-02", completed_on: null, status: "in_progress" });
+    expect(await datesOf(5872)).toEqual({ started_on: "2026-05-22", completed_on: "2026-08-14", status: "completed" });
   });
 
   it("leaves all three unchanged when an admin set completed_on before the JSON started_on", async () => {
-    // JSON for 5871: started_on 2025-03-17 — filling it alone would break works_dates_order.
+    // JSON for 5871: started_on 2026-05-18 — filling it alone would break works_dates_order.
     await setRow(5871, { started_on: null, completed_on: "2025-01-01", status: "completed" });
     expect(() => runFill()).not.toThrow();
     expect(await datesOf(5871)).toEqual({ started_on: null, completed_on: "2025-01-01", status: "completed" });

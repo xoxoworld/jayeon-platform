@@ -63,7 +63,8 @@ describe("reseed keeps ids", () => {
   it("re-seeding restores seed fields an admin changed, and removes seed rows no longer listed", async () => {
     await seedDatabase(admin);
     const works = JSON.parse(readFileSync(path.join(process.cwd(), "supabase/seed/works.json"), "utf8")) as LegacyWork[];
-    const target = works.find((w) => !details.some((d) => d.legacy_id === w.id))!;
+    const target = works[1];
+    const targetDetail = details.find((d) => d.legacy_id === target.id)!;
     await admin.from("works").update({ title: "__changed__", is_published: false }).eq("legacy_id", target.id);
 
     await seedDatabase(admin, { works: works.slice(1) });
@@ -71,7 +72,7 @@ describe("reseed keeps ids", () => {
 
     await seedDatabase(admin);
     const row = (await admin.from("works").select("title, is_published, work_images(id)").eq("legacy_id", target.id).single()).data!;
-    expect(row).toMatchObject({ title: null, is_published: true });
+    expect(row).toMatchObject({ title: targetDetail.title, is_published: true });
     expect(row.work_images).toHaveLength(1);
   });
 

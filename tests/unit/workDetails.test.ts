@@ -124,3 +124,48 @@ describe("seed files", () => {
     expect(migration).toBe(buildWorkDetailsSql(parseWorkDetails(json)));
   });
 });
+
+describe("demo content (all seed works)", () => {
+  const root = process.cwd();
+  const details = parseWorkDetails(JSON.parse(readFileSync(path.join(root, "supabase/seed/work-details.json"), "utf8")));
+  const works = JSON.parse(readFileSync(path.join(root, "supabase/seed/works.json"), "utf8")) as { id: number; cat: string }[];
+  const catOf = new Map(works.map((w) => [w.id, w.cat]));
+  const regionCodes = new Set(
+    [...readFileSync(path.join(root, "supabase/migrations/20261213000001_portfolio_details.sql"), "utf8").matchAll(/\('((?:seoul|gg|ic)-[a-z]+)',/g)].map((m) => m[1]),
+  );
+
+  it("covers every seed work exactly once", () => {
+    expect(details.map((d) => d.legacy_id).sort()).toEqual(works.map((w) => w.id).sort());
+  });
+
+  it("has 5-6 in_progress works, all of them the newest legacy_ids", () => {
+    const inProgress = details.filter((d) => d.status === "in_progress");
+    const ids = inProgress.map((d) => d.legacy_id);
+    expect(ids.length).toBeGreaterThanOrEqual(5);
+    expect(ids.length).toBeLessThanOrEqual(6);
+    const newest = works.map((w) => w.id).sort((x, y) => y - x).slice(0, ids.length);
+    expect([...ids].sort((x, y) => y - x)).toEqual(newest);
+    for (const d of inProgress) expect(d.started_on.startsWith("2026")).toBe(true);
+  });
+
+  it("has exactly 6 featured works covering every category", () => {
+    const featured = details.filter((d) => d.is_featured);
+    expect(featured).toHaveLength(6);
+    expect(new Set(featured.map((d) => catOf.get(d.legacy_id))).size).toBe(5);
+  });
+
+  it("spreads over 12-15 existing region codes", () => {
+    const used = new Set(details.map((d) => d.region_code));
+    expect(used.size).toBeGreaterThanOrEqual(12);
+    expect(used.size).toBeLessThanOrEqual(15);
+    for (const c of used) expect(regionCodes.has(c)).toBe(true);
+  });
+
+  it("completed years span 2019-2026 and never decrease as legacy_id grows", () => {
+    const done = details.filter((d) => d.status === "completed").sort((x, y) => x.legacy_id - y.legacy_id);
+    const years = done.map((d) => Number(d.completed_on!.slice(0, 4)));
+    expect(Math.min(...years)).toBe(2019);
+    expect(Math.max(...years)).toBe(2026);
+    for (let i = 1; i < years.length; i++) expect(years[i]).toBeGreaterThanOrEqual(years[i - 1]);
+  });
+});
