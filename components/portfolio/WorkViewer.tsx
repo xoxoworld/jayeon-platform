@@ -5,7 +5,6 @@ import Swiper from "swiper";
 import { Keyboard, Navigation } from "swiper/modules";
 import "swiper/css";
 import { useLenis } from "@/components/motion/MotionProvider";
-import type { Work } from "@/lib/data/types";
 
 /** Keep Tab / Shift+Tab inside an aria-modal dialog. */
 function trapFocus(e: KeyboardEvent, root: HTMLElement) {
@@ -24,13 +23,19 @@ function trapFocus(e: KeyboardEvent, root: HTMLElement) {
   }
 }
 
-/** Full-screen photo viewer over the currently filtered works. */
-export function WorkViewer({ works, index, onClose }: { works: Work[]; index: number; onClose(): void }) {
+/** Full-screen photo viewer over one work's photos. */
+export function WorkViewer({ images, title, index, onClose }: { images: { url: string }[]; title: string; index: number; onClose(): void }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState(index);
   const [open, setOpen] = useState(false);
   const lenis = useLenis();
+
+  // Give focus back to whatever opened the viewer.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    return () => opener?.focus?.();
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current!;
@@ -71,8 +76,6 @@ export function WorkViewer({ works, index, onClose }: { works: Work[]; index: nu
 
 
 
-  const current = works[active];
-
   return (
     <div
       ref={rootRef}
@@ -88,10 +91,10 @@ export function WorkViewer({ works, index, onClose }: { works: Work[]; index: nu
       <button ref={closeRef} type="button" className="viewer__close" aria-label="닫기" onClick={onClose}></button>
       <div className="swiper viewer__slider">
         <div className="swiper-wrapper">
-          {works.map((work, i) => (
-            <div className="swiper-slide" key={work.id}>
+          {images.map((img, i) => (
+            <div className="swiper-slide" key={img.url}>
               {/* eslint-disable-next-line @next/next/no-img-element -- natural-size photo in a contain box; no stored dimensions */}
-              <img src={work.coverUrl} alt={`${work.categoryLabel} 시공 사진`} loading={Math.abs(i - index) < 2 ? "eager" : "lazy"} />
+              <img src={img.url} alt={`${title} 시공 사진 ${i + 1}`} loading={Math.abs(i - index) < 2 ? "eager" : "lazy"} />
             </div>
           ))}
         </div>
@@ -99,7 +102,7 @@ export function WorkViewer({ works, index, onClose }: { works: Work[]; index: nu
         <button type="button" className="viewer__next" aria-label="다음 사진"></button>
       </div>
       <p className="viewer__info">
-        {current && `${current.categoryLabel}  ·  ${active + 1} / ${works.length}`}
+        {`${title}  ·  ${active + 1} / ${images.length}`}
       </p>
     </div>
   );
