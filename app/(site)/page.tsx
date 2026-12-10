@@ -9,7 +9,10 @@ import { getSiteStats, getWorks } from "@/lib/data";
 import { StatsCounter } from "@/components/main/StatsCounter";
 import { MainEffects } from "@/components/main/MainEffects";
 
-export const metadata: Metadata = { title: "자연건축" };
+export const metadata: Metadata = {
+  title: "자연건축",
+  description: "철골·판넬, 주거 인테리어, 상업공간 리모델링, 토목·철거, 방수·바닥 공사를 하는 자연건축의 시공실적과 상담 창구를 한곳에 모았습니다.",
+};
 
 export default async function Page() {
   // The first hero slide is a CSS background, so the browser would only find it after the CSS loads.

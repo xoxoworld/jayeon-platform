@@ -5,7 +5,10 @@ import { SITE } from "@/lib/site";
 import { telHref } from "@/components/layout/nav";
 import { AnchorTabs } from "@/components/common/AnchorTabs";
 
-export const metadata: Metadata = { title: "시공안내" };
+export const metadata: Metadata = {
+  title: "시공안내",
+  description: "상담 접수부터 완료 확인까지의 공사 진행 절차와 상담 전 준비사항을 안내합니다.",
+};
 
 export default function Page() {
   return (

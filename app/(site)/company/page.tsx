@@ -2,7 +2,10 @@ import { SubVisualBg } from "@/components/common/SubVisualBg";
 import Link from "next/link";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "회사소개" };
+export const metadata: Metadata = {
+  title: "회사소개",
+  description: "자연과 사람을 생각하는 건축을 지향하는 자연건축의 인사말과 비전을 소개합니다.",
+};
 
 export default function Page() {
   return (

@@ -3,7 +3,10 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { LocationMap } from "@/components/location/LocationMap";
 
-export const metadata: Metadata = { title: "오시는 길" };
+export const metadata: Metadata = {
+  title: "오시는 길",
+  description: "자연건축 사무실의 주소와 연락처를 지도와 함께 안내합니다.",
+};
 
 export default function Page() {
   return (

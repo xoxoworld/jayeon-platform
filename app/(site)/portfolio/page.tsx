@@ -5,7 +5,10 @@ import { getCategories, getWorks } from "@/lib/data";
 import { parseCategory } from "@/lib/portfolio/category";
 import { PortfolioList } from "@/components/portfolio/PortfolioList";
 
-export const metadata: Metadata = { title: "시공실적" };
+export const metadata: Metadata = {
+  title: "시공실적",
+  description: "자연건축이 시공한 현장을 공사 분야별로 사진과 함께 볼 수 있습니다.",
+};
 
 async function Portfolio({ searchParams }: { searchParams: PageProps<"/portfolio">["searchParams"] }) {
   const [works, categories, { cat }] = await Promise.all([getWorks(), getCategories(), searchParams]);

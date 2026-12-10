@@ -3,7 +3,10 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { AnchorTabs } from "@/components/common/AnchorTabs";
 
-export const metadata: Metadata = { title: "사업분야" };
+export const metadata: Metadata = {
+  title: "사업분야",
+  description: "철골·판넬, 주거 인테리어, 상업공간 리모델링, 토목·철거, 방수·바닥까지 자연건축의 사업분야를 소개합니다.",
+};
 
 export default function Page() {
   return (

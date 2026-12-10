@@ -6,7 +6,10 @@ import { telHref } from "@/components/layout/nav";
 import { SupportVisual } from "@/components/contact/SupportVisual";
 import { FaqList } from "@/components/contact/FaqList";
 
-export const metadata: Metadata = { title: "자주 묻는 질문" };
+export const metadata: Metadata = {
+  title: "자주 묻는 질문",
+  description: "견적, 공사 기간, 현장 방문 등 자연건축에 자주 묻는 질문과 답변을 모았습니다.",
+};
 
 export default async function Page() {
   const faqs = await getFaqs();

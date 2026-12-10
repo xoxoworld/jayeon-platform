@@ -4,7 +4,10 @@ import { telHref } from "@/components/layout/nav";
 import { SupportVisual } from "@/components/contact/SupportVisual";
 import { VisitBooking } from "@/components/contact/VisitBooking";
 
-export const metadata: Metadata = { title: "방문 예약" };
+export const metadata: Metadata = {
+  title: "방문 예약",
+  description: "원하는 날짜와 시간을 고르면 담당자가 직접 현장을 확인하러 방문합니다.",
+};
 
 export default function Page() {
   return (
