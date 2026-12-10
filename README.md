@@ -205,7 +205,7 @@ LIGHTHOUSE_DIR=<lighthouse를 설치한 폴더> CHROME_PATH=<chrome.exe> \
   node scripts/lighthouse.mjs https://jayeon-platform.vercel.app --runs 3
 ```
 
-보호된 Vercel 미리보기는 공유 링크(`?_vercel_share=...`)를 `LH_SETUP_URL`로 넘기면 측정 전에 한 번 열어 쿠키를 받습니다. 다른 호스트(로그인 페이지)로 넘어가면 스크립트가 실패합니다.
+보호된 Vercel 미리보기는 홈에서 대표 실적을 찾을 수 없으므로 `LH_WORK_ID`도 필요합니다. 공유 링크(`?_vercel_share=...`)를 `LH_SETUP_URL`로 넘기면 측정 전에 한 번 열어 쿠키를 받습니다. 다른 호스트(로그인 페이지)로 넘어가면 스크립트가 실패합니다.
 
 상세 페이지는 대표 실적 1건을 홈에서 찾아(첫 `/portfolio/<id>` 링크) 함께 잽니다. id가 DB마다 달라서이고, `LH_WORK_ID=<id>`로 직접 지정할 수도 있습니다.
 
@@ -425,7 +425,7 @@ npm run test:int
 
 4단계(FAQ · 사이트 설정)도 같은 순서입니다. `/admin/faqs` · `/admin/settings`는 새 컬럼(`is_demo`)과 DB 함수(`move_faq` · `save_site_stats`)가 있어야 하므로, (1) 머지 전에 `npx supabase db push --remote`로 4단계 마이그레이션(`20261212000001` ~ `20261212000004`)을 적용하고, (2) 그다음 main에 머지하고, (3) 데모 사본을 만들도록 초기화 워크플로(`reset.yml`)를 한 번 실행합니다.
 
-5단계(시공실적 상세 · 지도)도 같은 원칙입니다. 새 컬럼과 `regions` 테이블이 있어야 하므로 (1) 머지 전에 `npx supabase db push --remote`로 마이그레이션 `20261213000001` ~ `20261213000003`(컬럼 · `regions` · 시드 상세 정보)을 적용하고(`location`은 아직 남아 있어 배포된 기존 관리자 코드가 계속 동작), (2) main에 머지하고, (3) 시드를 id를 유지한 채 다시 넣도록 초기화 워크플로(`reset.yml`)를 실행한 뒤, (4) 운영에서 상세 · 필터 · 지도를 확인하고 데모 계정으로 새 필드를 저장해 공개 사이트에 나오지 않는지 봅니다.
+5단계(시공실적 상세 · 지도)도 같은 원칙입니다. 새 컬럼과 `regions` 테이블이 있어야 하므로 (1) 머지 전에 `npx supabase db push --remote`로 마이그레이션 `20261213000001` ~ `20261213000003`(컬럼 · `regions` · 시드 상세 정보)을 적용하고(`location`은 아직 남아 있어 배포된 기존 관리자 코드가 계속 동작), (2) main에 머지하고, (3) 초기화 워크플로(`reset.yml`)를 실행하고(데모 데이터만 초기화합니다. 시드 실적 93건의 상세 정보는 마이그레이션 `20261213000003`으로 이미 들어가며, **운영에 `npm run seed`를 돌리지 마세요**. 위 경고처럼 관리자가 고친 내용이 덮어써집니다), (4) 운영에서 상세 · 필터 · 지도를 확인하고 데모 계정으로 새 필드를 저장해 공개 사이트에 나오지 않는지 봅니다. `db push` 직후에는 SQL로 `select count(*) from works where is_seed and region_code is null;`이 0인지, 대표(`is_featured`) 실적이 6건인지 확인합니다.
 
 ## 트러블슈팅
 

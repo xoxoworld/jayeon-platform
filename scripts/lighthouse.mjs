@@ -31,20 +31,29 @@ if (!base || !lhDir || !Number.isInteger(runs) || runs < 1) {
 
 // The work id: LH_WORK_ID, else the first /portfolio/<id> link on the home page (a featured work).
 async function featuredId() {
-  if (process.env.LH_WORK_ID) return process.env.LH_WORK_ID;
+  const given = process.env.LH_WORK_ID;
+  if (given !== undefined) {
+    if (!/^\d+$/.test(given)) {
+      console.error(`LH_WORK_ID must be a numeric work id, got "${given}"`);
+      process.exit(1);
+    }
+    return given;
+  }
   const hint = "set LH_WORK_ID=<id> to skip this lookup (protected preview: also LH_SETUP_URL)";
   let res;
+  let html;
   try {
     res = await fetch(`${base}/`);
+    if (res.ok && new URL(res.url).host === new URL(base).host) html = await res.text();
   } catch (e) {
     console.error(`cannot fetch ${base}/ to find a featured work: ${e.message}; ${hint}`);
     process.exit(1);
   }
-  if (!res.ok || new URL(res.url).host !== new URL(base).host) {
+  if (html === undefined) {
     console.error(`${base}/ answered ${res.status} at ${res.url} (a protected preview?); ${hint}`);
     process.exit(1);
   }
-  const id = (await res.text()).match(/href="\/portfolio\/(\d+)"/)?.[1];
+  const id = html.match(/href="\/portfolio\/(\d+)"/)?.[1];
   if (!id) {
     console.error(`no /portfolio/<id> link on the home page: seed works and mark some featured; ${hint}`);
     process.exit(1);
@@ -52,7 +61,7 @@ async function featuredId() {
   return id;
 }
 const featured = await featuredId();
-const pages = PAGES.map((p) => p.replace(":featured", featured));
+const pages = PAGES.map((p) => p.replace(":featured", () => featured));
 
 const require = createRequire(join(lhDir, "package.json"));
 const resolve = (name) => pathToFileURL(require.resolve(name)).href;

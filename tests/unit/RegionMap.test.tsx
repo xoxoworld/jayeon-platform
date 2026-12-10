@@ -46,3 +46,74 @@ describe("RegionMap (Kakao)", () => {
     expect(opts.yAnchor).toBe(0);
   });
 });
+
+describe("RegionMap (Naver)", () => {
+  const hanam = { code: "41450", sido: "경기", name: "하남시", lat: 37.54, lng: 127.21 };
+  const two = groupByRegion([
+    { id: 1, region: suwon, status: "completed" } as Work,
+    { id: 2, region: hanam, status: "completed" } as Work,
+  ]);
+  const NOTICE = "지도를 불러오지 못했습니다. 아래 지역 목록을 이용해 주세요.";
+
+  function fakeNaver(fitBounds: () => void = () => {}) {
+    const LatLngBounds = vi.fn(function () {
+      return { extend: vi.fn() };
+    });
+    const marker = vi.fn(function () {
+      return { setMap: vi.fn() };
+    });
+    const maps = {
+      LatLng: vi.fn(function () {
+        return {};
+      }),
+      LatLngBounds,
+      Map: vi.fn(function () {
+        return { setCenter: vi.fn(), setZoom: vi.fn(), fitBounds };
+      }),
+      Marker: marker,
+      Point: vi.fn(),
+      Position: { TOP_RIGHT: 1 },
+      ZoomControlStyle: { SMALL: 1 },
+      Event: { addListener: vi.fn() },
+    };
+    (window as { naver?: unknown }).naver = { maps };
+    return { LatLngBounds, marker };
+  }
+
+  afterEach(() => {
+    delete (window as { naver?: unknown }).naver;
+  });
+
+  it("builds bounds from two LatLng arguments (Naver documents LatLngBounds(sw, ne))", async () => {
+    vi.stubEnv("NEXT_PUBLIC_NAVER_MAP_KEY", "test");
+    const { LatLngBounds, marker } = fakeNaver();
+    render(<RegionMap groups={two} selected={null} onSelect={() => {}} />);
+    await waitFor(() => expect(marker).toHaveBeenCalledTimes(2));
+    expect(LatLngBounds).toHaveBeenCalledTimes(1);
+    expect((LatLngBounds.mock.calls[0] as unknown[]).length).toBe(2);
+  });
+
+  it("shows the fallback notice when the SDK throws while placing pins", async () => {
+    vi.stubEnv("NEXT_PUBLIC_NAVER_MAP_KEY", "test");
+    fakeNaver(() => {
+      throw new Error("sdk quirk");
+    });
+    const { findByText } = render(<RegionMap groups={two} selected={null} onSelect={() => {}} />);
+    expect(await findByText(NOTICE)).toBeTruthy();
+  });
+
+  it("shows the fallback notice when the Map constructor throws", async () => {
+    vi.stubEnv("NEXT_PUBLIC_NAVER_MAP_KEY", "test");
+    const maps = {
+      LatLng: vi.fn(),
+      Position: { TOP_RIGHT: 1 },
+      ZoomControlStyle: { SMALL: 1 },
+      Map: vi.fn(function () {
+        throw new Error("boom");
+      }),
+    };
+    (window as { naver?: unknown }).naver = { maps };
+    const { findByText } = render(<RegionMap groups={two} selected={null} onSelect={() => {}} />);
+    expect(await findByText(NOTICE)).toBeTruthy();
+  });
+});

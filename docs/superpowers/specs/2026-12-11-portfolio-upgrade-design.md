@@ -200,7 +200,7 @@ regions (
 
 ## 8. 배포 · 마무리
 
-1. 사용자가 `npx supabase db push --remote` (새 컬럼 · regions · 시드 정보 · reseed upsert. `location`은 아직 남음 → 배포된 기존 관리자 코드가 계속 동작) → 2. PR 병합 → 3. `reset.yml` 실행 → 4. 운영 확인(상세 · 지도 · 필터, 데모 계정으로 새 필드 저장) → 5. `location` 값 확인 → 후속 PR의 삭제 마이그레이션을 사용자가 `db push`(값이 있으면 먼저 사용자 결정) → 6. README · 프로필 README · Notion 포트폴리오 동기화. 블로그 글은 선택(예: "주소를 받지 않는 지도 — 위치 노출을 구조로 막기").
+1. 사용자가 `npx supabase db push --remote` (새 컬럼 · regions · 시드 정보 · reseed upsert. `location`은 아직 남음 → 배포된 기존 관리자 코드가 계속 동작) → 2. PR 병합 → 3. `reset.yml` 실행(데모 데이터만 초기화한다. 시드 상세 정보는 마이그레이션 000003으로 이미 들어가며, 운영에 `npm run seed`는 돌리지 않는다: 관리자 수정이 덮어써진다. `db push` 직후 `select count(*) from works where is_seed and region_code is null;` = 0, 대표 실적 6건 확인) → 4. 운영 확인(상세 · 지도 · 필터, 데모 계정으로 새 필드 저장) → 5. `location` 값 확인 → 후속 PR의 삭제 마이그레이션을 사용자가 `db push`(값이 있으면 먼저 사용자 결정) → 6. README · 프로필 README · Notion 포트폴리오 동기화. 블로그 글은 선택(예: "주소를 받지 않는 지도 — 위치 노출을 구조로 막기").
 
 ## 9. 빌더에게 맡기는 것
 

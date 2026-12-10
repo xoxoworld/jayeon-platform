@@ -50,10 +50,12 @@ async function initNaver(el: HTMLElement, onFail: () => void): Promise<Api> {
     setPins(groups, select) {
       markers.forEach((m) => m.setMap(null));
       pins.clear();
-      const bounds = new maps.LatLngBounds();
+      // Naver documents LatLngBounds(sw, ne): seed it with the first point, then extend.
+      let bounds: any = null;
       markers = groups.map((g) => {
         const pos = new maps.LatLng(g.region.lat, g.region.lng);
-        bounds.extend(pos);
+        if (bounds) bounds.extend(pos);
+        else bounds = new maps.LatLngBounds(pos, pos);
         const pin = makePin(g);
         pins.set(g.region.code, pin);
         const marker = new maps.Marker({
@@ -141,7 +143,17 @@ export function RegionMap({
     (sdk === "naver" ? initNaver(el, fail) : initKakao(el))
       .then((a) => {
         if (!active) return;
-        api.current = a;
+        // Any SDK quirk while placing pins degrades to the text notice; the region list stays usable.
+        api.current = {
+          pins: a.pins,
+          setPins(groups, select) {
+            try {
+              a.setPins(groups, select);
+            } catch {
+              fail();
+            }
+          },
+        };
         setReady(true);
       })
       .catch(fail);

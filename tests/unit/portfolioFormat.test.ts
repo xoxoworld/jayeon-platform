@@ -12,6 +12,7 @@ describe("format", () => {
     expect(formatPeriod({ status: "in_progress", startedOn: "2026-04-01", completedOn: null })).toBe("2026.04 ~ 진행중");
     expect(formatPeriod({ status: "completed", startedOn: null, completedOn: "2023-08-20" })).toBe("2023.08");
     expect(formatPeriod({ status: "in_progress", startedOn: null, completedOn: null })).toBe("진행중");
+    expect(formatPeriod({ status: "completed", startedOn: "2023-03-02", completedOn: null })).toBe("2023.03 ~");
     expect(formatPeriod({ status: "completed", startedOn: null, completedOn: null })).toBeNull();
   });
   it("labels", () => {

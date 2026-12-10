@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import type { Category, Region, Work } from "@/lib/data/types";
+import type { Category, Work } from "@/lib/data/types";
 import { applyFilters, DEFAULT_FILTERS, toSearch, workYears, type PortfolioFilters as Filters } from "@/lib/portfolio/filters";
 import { PortfolioFilters } from "./PortfolioFilters";
 import { PortfolioMapView } from "./PortfolioMapView";
@@ -17,7 +17,6 @@ export function PortfolioList({
 }: {
   works: Work[];
   categories: Category[];
-  regions: Region[];
   initial: Filters;
 }) {
   const pathname = usePathname();

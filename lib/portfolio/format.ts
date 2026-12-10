@@ -13,6 +13,7 @@ export function formatPeriod(w: Pick<Work, "status" | "startedOn" | "completedOn
   if (w.status === "in_progress") return w.startedOn ? `${ym(w.startedOn)} ~ 진행중` : "진행중";
   if (w.startedOn && w.completedOn) return `${ym(w.startedOn)} ~ ${ym(w.completedOn)}`;
   if (w.completedOn) return ym(w.completedOn);
+  if (w.startedOn) return `${ym(w.startedOn)} ~`;
   return null;
 }
 

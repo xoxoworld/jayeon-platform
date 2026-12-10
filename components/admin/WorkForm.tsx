@@ -57,6 +57,7 @@ export function WorkForm({ categories, regions, work, action }: Props) {
     return { ...rest, defaultValue: value };
   };
   const inProgress = v.status === "in_progress";
+  const noRegions = regions.length === 0;
   const sidos = [...new Set(regions.map((r) => r.sido))];
   const fields = state && !state.ok ? (state.fields ?? {}) : {};
   const err = (name: string) =>
@@ -86,7 +87,7 @@ export function WorkForm({ categories, regions, work, action }: Props) {
       </label>
       <label className="admin-field">
         <span>지역</span>
-        <select key={`region-${round}`} {...bindSelect("region_code")}>
+        <select key={`region-${round}`} {...bindSelect("region_code")} disabled={noRegions}>
           <option value="">선택 안 함</option>
           {sidos.map((sido) => (
             <optgroup key={sido} label={sido}>
@@ -100,6 +101,13 @@ export function WorkForm({ categories, regions, work, action }: Props) {
             </optgroup>
           ))}
         </select>
+        {noRegions && (
+          <>
+            {/* A disabled select is not submitted: carry the current value so a save keeps it. */}
+            <input type="hidden" name="region_code" value={v.region_code} />
+            <small>지역 목록을 불러오지 못했습니다</small>
+          </>
+        )}
         {err("region_code")}
       </label>
       <fieldset key={`status-${round}`} className="admin-field admin-field__radios">

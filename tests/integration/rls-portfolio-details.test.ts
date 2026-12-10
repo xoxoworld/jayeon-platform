@@ -122,3 +122,30 @@ describe("works new columns", () => {
     expect(upd.data ?? []).toEqual([]);
   });
 });
+
+describe("anon visibility of works", () => {
+  it("cannot read an unpublished work or a demo work by id, but can read a published one", async () => {
+    const mk = async (suffix: string, extra: Record<string, unknown>) => {
+      const r = await admin
+        .from("works")
+        .insert({ ...workBase, title: `${TAG}-${suffix}`, ...extra })
+        .select("id")
+        .single();
+      if (r.error) throw r.error;
+      return r.data.id as number;
+    };
+    const draftId = await mk("draft", { is_published: false });
+    // works_set_owner overwrites is_demo on insert, so flag the row afterwards.
+    const demoId = await mk("demo", { is_published: true });
+    const flag = await admin.from("works").update({ is_demo: true }).eq("id", demoId);
+    expect(flag.error).toBeNull();
+    const publicId = await mk("public", { is_published: true });
+    for (const id of [draftId, demoId]) {
+      const r = await anon.from("works").select("id").eq("id", id);
+      expect(r.error).toBeNull();
+      expect(r.data).toEqual([]);
+    }
+    const ok = await anon.from("works").select("id").eq("id", publicId);
+    expect(ok.data).toEqual([{ id: publicId }]);
+  });
+});

@@ -1,7 +1,7 @@
 import { SubVisualBg } from "@/components/common/SubVisualBg";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getCategories, getRegions, getWorks } from "@/lib/data";
+import { getCategories, getWorks } from "@/lib/data";
 import { parseFilters, toSearch, workYears } from "@/lib/portfolio/filters";
 import { PortfolioList } from "@/components/portfolio/PortfolioList";
 
@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 };
 
 async function Portfolio({ searchParams }: { searchParams: PageProps<"/portfolio">["searchParams"] }) {
-  const [works, categories, regions, sp] = await Promise.all([getWorks(), getCategories(), getRegions(), searchParams]);
+  const [works, categories, sp] = await Promise.all([getWorks(), getCategories(), searchParams]);
   const initial = parseFilters(sp, { categories: categories.map((c) => c.slug), years: workYears(works) });
-  return <PortfolioList key={toSearch(initial)} works={works} categories={categories} regions={regions} initial={initial} />;
+  return <PortfolioList key={toSearch(initial)} works={works} categories={categories} initial={initial} />;
 }
 
 export default function Page({ searchParams }: PageProps<"/portfolio">) {

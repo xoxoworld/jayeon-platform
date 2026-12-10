@@ -40,7 +40,7 @@ const works = [
 ];
 
 function setup() {
-  return render(<PortfolioList works={works} categories={categories} regions={[]} initial={DEFAULT_FILTERS} />);
+  return render(<PortfolioList works={works} categories={categories} initial={DEFAULT_FILTERS} />);
 }
 
 afterEach(() => {
@@ -51,7 +51,7 @@ afterEach(() => {
 
 describe("PortfolioList", () => {
   it("shows an empty message and a reset button when there are no works", () => {
-    render(<PortfolioList works={[]} categories={categories} regions={[]} initial={DEFAULT_FILTERS} />);
+    render(<PortfolioList works={[]} categories={categories} initial={DEFAULT_FILTERS} />);
     expect(screen.getByText("조건에 맞는 실적이 없습니다")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "더보기 +" })).toBeNull();
   });
@@ -99,7 +99,7 @@ describe("PortfolioList", () => {
     const spy = vi.spyOn(window.history, "replaceState");
     render(
       <StrictMode>
-        <PortfolioList works={works} categories={categories} regions={[]} initial={DEFAULT_FILTERS} />
+        <PortfolioList works={works} categories={categories} initial={DEFAULT_FILTERS} />
       </StrictMode>,
     );
     fireEvent.click(screen.getByRole("button", { name: "진행중" }));

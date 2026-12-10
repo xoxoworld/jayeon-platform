@@ -7,7 +7,11 @@
  * that already exist in storage are skipped. Stage 2: also ensures the owner and
  * demo admin accounts and resets the seed inquiries (scripts/reset.ts).
  *
- * Usage: npm run seed   (needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY + OWNER_* + DEMO_*)
+ * Note: reseed deletes the work_images rows of seed works, so admin-uploaded photos of seed
+ * works lose their rows (files under works/<id>/ are not removed). Local/dev only: reseeding
+ * production is forbidden (it also overwrites admin edits).
+ *
+ * Usage: npm run seed  (needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY + OWNER_* + DEMO_*)
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";

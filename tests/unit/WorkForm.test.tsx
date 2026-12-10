@@ -115,3 +115,14 @@ describe("WorkForm values survive a form action", () => {
     });
   }
 });
+
+describe("WorkForm with no regions loaded", () => {
+  it("disables the region select, explains, and keeps the current region_code on save", () => {
+    const work = { id: 1, categorySlug: "steel", regionCode: "41590", status: "completed", sortOrder: 0 } as never;
+    const { container } = render(<WorkForm categories={categories} regions={[]} work={work} action={vi.fn()} />);
+    expect(screen.getByText("지역 목록을 불러오지 못했습니다")).toBeTruthy();
+    expect((container.querySelector("select[name=region_code]") as HTMLSelectElement).disabled).toBe(true);
+    const hidden = container.querySelector("input[type=hidden][name=region_code]") as HTMLInputElement;
+    expect(hidden.value).toBe("41590");
+  });
+});
