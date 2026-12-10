@@ -9,6 +9,8 @@ import { StatsCounter } from "@/components/main/StatsCounter";
 import { MainEffects } from "@/components/main/MainEffects";
 import { CoverBg } from "@/components/common/CoverBg";
 import { AfterLoad } from "@/components/common/AfterLoad";
+import { featuredWorks } from "@/lib/portfolio/featured";
+import { STATUS_LABEL, regionLabel, workTitle } from "@/lib/portfolio/format";
 
 export const metadata: Metadata = {
   title: "자연건축",
@@ -16,7 +18,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const [stats, works] = await Promise.all([getSiteStats(), getWorks()]);
+  const [stats, allWorks] = await Promise.all([getSiteStats(), getWorks()]);
+  const works = featuredWorks(allWorks);
 
   return (
     <main id="container">
@@ -176,8 +179,8 @@ export default async function Page() {
           <div className="inner">
             <div className="main-work__head" data-reveal>
               <div className="sec-tit">
-                <span className="sec-tit__en">PORTFOLIO</span>
-                <h3 className="sec-tit__ko">시공실적</h3>
+                <span className="sec-tit__en">FEATURED WORKS</span>
+                <h3 className="sec-tit__ko">대표 실적</h3>
               </div>
               <div className="main-work__nav">
                 <button type="button" className="main-work__prev" aria-label="이전"></button>
@@ -187,15 +190,21 @@ export default async function Page() {
 
             <div className="swiper main-work__slider" data-reveal>
               <div className="swiper-wrapper">
-                {works.slice(0, 8).map((work) => (
+                {works.map((work) => (
                   <div className="swiper-slide" key={work.id}>
-                    <Link href={`/portfolio?cat=${work.category}`}>
+                    <Link href={`/portfolio/${work.id}`}>
                       <div className="main-work__img">
                         <AfterLoad>
                           <Image src={work.images[0]?.thumbUrl ?? work.coverUrl} alt="" fill sizes="(max-width: 768px) 85vw, (max-width: 1280px) 45vw, 30vw" />
                         </AfterLoad>
                       </div>
                       <span className="main-work__cate">{work.categoryLabel}</span>
+                      <strong className="main-work__tit">{workTitle(work)}</strong>
+                      <span className="main-work__meta">
+                        {[work.region ? regionLabel(work.region) : null, work.status === "in_progress" ? STATUS_LABEL.in_progress : work.completedOn?.slice(0, 4)]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
                     </Link>
                   </div>
                 ))}

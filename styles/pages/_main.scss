@@ -383,6 +383,22 @@
     color: $c-black;
   }
 
+  &__tit {
+    display: block;
+    margin-top: 8px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: $c-black;
+  }
+
+  &__meta {
+    display: block;
+    margin-top: 6px;
+    font-size: 15px;
+    color: $c-gray;
+  }
+
   &__more { margin-top: 70px; text-align: center; }
 
   @include tab { padding: 100px 0; }

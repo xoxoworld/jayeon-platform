@@ -47,3 +47,15 @@ test("business anchor tab scrolls to its section", async ({ page }) => {
   await expect(page).toHaveURL(/#floor$/);
   await expect(page.locator("#floor")).toBeInViewport();
 });
+
+test("main featured works link to the work detail page", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".main-work .sec-tit__ko")).toHaveText("대표 실적");
+  await expect(page.locator(".main-work .sec-tit__en")).toHaveText("FEATURED WORKS");
+  const first = page.locator(".main-work .swiper-slide a").first();
+  await expect(first).toHaveAttribute("href", /^\/portfolio\/\d+$/);
+  await first.scrollIntoViewIfNeeded();
+  await first.click();
+  await expect(page).toHaveURL(/\/portfolio\/\d+$/);
+  await expect(page.locator("h1.work-detail__tit")).toBeVisible();
+});
