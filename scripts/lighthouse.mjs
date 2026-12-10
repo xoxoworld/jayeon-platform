@@ -56,6 +56,10 @@ try {
           { port: chrome.port, output: "json", logLevel: "error" },
           form === "desktop" ? desktopConfig : undefined,
         );
+        // A protected preview without a valid share cookie redirects to the Vercel login page.
+        if (new URL(result.lhr.finalDisplayedUrl).host !== new URL(base).host) {
+          throw new Error(`${path} ended on ${result.lhr.finalDisplayedUrl} — check LH_SETUP_URL`);
+        }
         const { categories: c, audits: a } = result.lhr;
         samples.push({
           perf: c.performance.score * 100,
