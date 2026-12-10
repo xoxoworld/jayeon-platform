@@ -12,6 +12,9 @@
   overflow: hidden;
 
   &__slider { height: 100%; }
+  // Clip each slide: before Swiper starts, the scaled background of slide 2 leaks into view
+  // and becomes the LCP element (slide 1 spans the viewport, so Chrome ignores it).
+  &__slider .swiper-slide { overflow: hidden; }
 
   &__bg {
     position: absolute;
