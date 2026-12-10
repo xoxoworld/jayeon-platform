@@ -1,16 +1,20 @@
+import { SubVisualBg } from "@/components/common/SubVisualBg";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { telHref } from "@/components/layout/nav";
 import { AnchorTabs } from "@/components/common/AnchorTabs";
 
-export const metadata: Metadata = { title: "시공안내" };
+export const metadata: Metadata = {
+  title: "시공안내",
+  description: "상담 접수부터 완료 확인까지의 공사 진행 절차와 상담 전 준비사항을 안내합니다.",
+};
 
 export default function Page() {
   return (
     <main id="container">
       <section className="sub-visual">
-          <div className="sub-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5838.webp)" }}></div>
+          <SubVisualBg src="/images/portfolio/5838.webp" />
           <div className="sub-visual__txt">
             <p className="sub-visual__en">GUIDE</p>
             <h2 className="sub-visual__tit">시공안내</h2>

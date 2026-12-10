@@ -46,7 +46,8 @@ export function MainEffects() {
         const tl = gsap
           .timeline({ delay: 0.3 })
           .from(".main-visual__en", { y: 20, opacity: 0, duration: 0.8 })
-          .from(".main-visual__tit span", { yPercent: 100, opacity: 0, duration: 1, stagger: 0.15, ease: "power3.out" }, "-=0.4")
+          // No opacity on the title: it is the LCP element, so it must be visible from the first paint.
+          .from(".main-visual__tit span", { y: 24, duration: 1, stagger: 0.15, ease: "power3.out" }, "-=0.4")
           .from(".main-visual__desc, .main-visual__btns", { y: 20, opacity: 0, duration: 0.8, stagger: 0.1 }, "-=0.5")
           .from(".main-visual__ctrl, .main-visual__scroll", { opacity: 0, duration: 0.8 }, "-=0.4");
         cleanups.push(() => tl.kill());

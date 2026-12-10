@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
+import { SITE_URL } from "@/lib/siteUrl";
 import { REVEAL_BOOT_SCRIPT } from "@/components/motion/MotionProvider";
 import "@/styles/style.scss";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: SITE.name, template: `%s | ${SITE.name}` },
   description: `${SITE.name} — 포트폴리오 데모`,
   icons: { icon: "/images/common/favicon.png" },
+  openGraph: { siteName: SITE.name, locale: "ko_KR", type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

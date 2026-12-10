@@ -1,14 +1,18 @@
+import { SubVisualBg } from "@/components/common/SubVisualBg";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { AnchorTabs } from "@/components/common/AnchorTabs";
 
-export const metadata: Metadata = { title: "사업분야" };
+export const metadata: Metadata = {
+  title: "사업분야",
+  description: "철골·판넬, 주거 인테리어, 상업공간 리모델링, 토목·철거, 방수·바닥까지 자연건축의 사업분야를 소개합니다.",
+};
 
 export default function Page() {
   return (
     <main id="container">
       <section className="sub-visual">
-          <div className="sub-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5812.webp)" }}></div>
+          <SubVisualBg src="/images/portfolio/5812.webp" />
           <div className="sub-visual__txt">
             <p className="sub-visual__en">BUSINESS</p>
             <h2 className="sub-visual__tit">사업분야</h2>

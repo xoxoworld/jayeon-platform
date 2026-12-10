@@ -1,3 +1,4 @@
+import { SubVisualBg } from "@/components/common/SubVisualBg";
 import Link from "next/link";
 
 /** Shared sub-visual + tabs for 고객지원 (견적문의 / 방문 예약 / 자주 묻는 질문). */
@@ -5,7 +6,7 @@ export function SupportVisual({ active }: { active: "contact" | "visit" | "faq" 
   return (
     <>
       <section className="sub-visual">
-        <div className="sub-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5795.webp)" }}></div>
+        <SubVisualBg src="/images/portfolio/5795.webp" />
         <div className="sub-visual__txt">
           <p className="sub-visual__en">SUPPORT</p>
           <h2 className="sub-visual__tit">고객지원</h2>

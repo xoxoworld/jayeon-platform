@@ -4,7 +4,10 @@ import { telHref } from "@/components/layout/nav";
 import { SupportVisual } from "@/components/contact/SupportVisual";
 import { ContactForm } from "@/components/contact/ContactForm";
 
-export const metadata: Metadata = { title: "견적문의" };
+export const metadata: Metadata = {
+  title: "견적문의",
+  description: "온라인으로 공사 상담과 견적을 문의하면 현장 확인 후 정확한 견적을 안내해 드립니다.",
+};
 
 export default function Page() {
   return (

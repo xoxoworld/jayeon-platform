@@ -1,14 +1,18 @@
+import { SubVisualBg } from "@/components/common/SubVisualBg";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { LocationMap } from "@/components/location/LocationMap";
 
-export const metadata: Metadata = { title: "오시는 길" };
+export const metadata: Metadata = {
+  title: "오시는 길",
+  description: "자연건축 사무실의 주소와 연락처를 지도와 함께 안내합니다.",
+};
 
 export default function Page() {
   return (
     <main id="container">
       <section className="sub-visual">
-          <div className="sub-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5842.webp)" }}></div>
+          <SubVisualBg src="/images/portfolio/5842.webp" />
           <div className="sub-visual__txt">
             <p className="sub-visual__en">COMPANY</p>
             <h2 className="sub-visual__tit">회사소개</h2>

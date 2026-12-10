@@ -83,8 +83,8 @@ export function Header() {
         <div className="header__inner">
           <h1 className="header__logo">
             <Link href="/">
-              <img src="/images/common/logo-white.png" alt={SITE.name} className="logo-white" />
-              <img src="/images/common/logo.png" alt="" className="logo-color" aria-hidden="true" />
+              <img src="/images/common/logo-white.webp" alt={SITE.name} className="logo-white" width={160} height={45} />
+              <img src="/images/common/logo.webp" alt="" className="logo-color" aria-hidden="true" width={160} height={45} />
             </Link>
           </h1>
 

@@ -1,13 +1,17 @@
+import { SubVisualBg } from "@/components/common/SubVisualBg";
 import Link from "next/link";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "회사소개" };
+export const metadata: Metadata = {
+  title: "회사소개",
+  description: "자연과 사람을 생각하는 건축을 지향하는 자연건축의 인사말과 비전을 소개합니다.",
+};
 
 export default function Page() {
   return (
     <main id="container">
       <section className="sub-visual">
-          <div className="sub-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5842.webp)" }}></div>
+          <SubVisualBg src="/images/portfolio/5842.webp" />
           <div className="sub-visual__txt">
             <p className="sub-visual__en">COMPANY</p>
             <h2 className="sub-visual__tit">회사소개</h2>

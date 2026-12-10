@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { preload } from "react-dom";
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { telHref } from "@/components/layout/nav";
@@ -7,9 +9,14 @@ import { getSiteStats, getWorks } from "@/lib/data";
 import { StatsCounter } from "@/components/main/StatsCounter";
 import { MainEffects } from "@/components/main/MainEffects";
 
-export const metadata: Metadata = { title: "자연건축" };
+export const metadata: Metadata = {
+  title: "자연건축",
+  description: "철골·판넬, 주거 인테리어, 상업공간 리모델링, 토목·철거, 방수·바닥 공사를 하는 자연건축의 시공실적과 상담 창구를 한곳에 모았습니다.",
+};
 
 export default async function Page() {
+  // The first hero slide is a CSS background, so the browser would only find it after the CSS loads.
+  preload("/images/portfolio/5842.webp", { as: "image", fetchPriority: "high" });
   const [stats, works] = await Promise.all([getSiteStats(), getWorks()]);
 
   return (
@@ -176,7 +183,9 @@ export default async function Page() {
                 {works.slice(0, 8).map((work) => (
                   <div className="swiper-slide" key={work.id}>
                     <Link href={`/portfolio?cat=${work.category}`}>
-                      <div className="main-work__img"><img src={work.images[0]?.thumbUrl ?? work.coverUrl} alt="" loading="lazy" /></div>
+                      <div className="main-work__img">
+                        <Image src={work.images[0]?.thumbUrl ?? work.coverUrl} alt="" fill sizes="(max-width: 768px) 85vw, (max-width: 1280px) 45vw, 30vw" />
+                      </div>
                       <span className="main-work__cate">{work.categoryLabel}</span>
                     </Link>
                   </div>

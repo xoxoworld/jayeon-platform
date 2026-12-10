@@ -1,6 +1,9 @@
 @use '../abstracts' as *;
 
 .work {
+  // Streaming fallback: hold the list space so the footer is not shown and then pushed down (CLS).
+  &[aria-busy="true"] { min-height: 100vh; }
+
   &__filter {
     display: flex;
     justify-content: center;
