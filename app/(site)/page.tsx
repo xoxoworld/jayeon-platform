@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { preload } from "react-dom";
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { telHref } from "@/components/layout/nav";
@@ -8,6 +7,7 @@ import { LocationMap } from "@/components/location/LocationMap";
 import { getSiteStats, getWorks } from "@/lib/data";
 import { StatsCounter } from "@/components/main/StatsCounter";
 import { MainEffects } from "@/components/main/MainEffects";
+import { CoverBg } from "@/components/common/CoverBg";
 
 export const metadata: Metadata = {
   title: "자연건축",
@@ -15,8 +15,6 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  // The first hero slide is a CSS background, so the browser would only find it after the CSS loads.
-  preload("/images/portfolio/5842.webp", { as: "image", fetchPriority: "high" });
   const [stats, works] = await Promise.all([getSiteStats(), getWorks()]);
 
   return (
@@ -25,16 +23,16 @@ export default async function Page() {
           <div className="swiper main-visual__slider">
             <div className="swiper-wrapper">
               <div className="swiper-slide">
-                <div className="main-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5842.webp)" }}></div>
+                <CoverBg className="main-visual__bg" src="/images/portfolio/5842.webp" priority />
               </div>
               <div className="swiper-slide">
-                <div className="main-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5811.webp)" }}></div>
+                <CoverBg className="main-visual__bg" src="/images/portfolio/5811.webp" />
               </div>
               <div className="swiper-slide">
-                <div className="main-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5830.webp)" }}></div>
+                <CoverBg className="main-visual__bg" src="/images/portfolio/5830.webp" />
               </div>
               <div className="swiper-slide">
-                <div className="main-visual__bg" style={{ backgroundImage: "url(/images/portfolio/5783.webp)" }}></div>
+                <CoverBg className="main-visual__bg" src="/images/portfolio/5783.webp" />
               </div>
             </div>
           </div>
@@ -112,7 +110,7 @@ export default async function Page() {
           <ul className="main-biz__list" data-reveal>
             <li className="main-biz__item is-active">
               <Link href="/business#steel">
-                <div className="main-biz__bg" style={{ backgroundImage: "url(/images/portfolio/5812.webp)" }}></div>
+                <CoverBg className="main-biz__bg" src="/images/portfolio/5812.webp" sizes="(max-width: 1024px) 100vw, 50vw" />
                 <div className="main-biz__con">
                   <span className="main-biz__num">01</span>
                   <strong className="main-biz__tit">철골 · 판넬 공사</strong>
@@ -122,7 +120,7 @@ export default async function Page() {
             </li>
             <li className="main-biz__item">
               <Link href="/business#residence">
-                <div className="main-biz__bg" style={{ backgroundImage: "url(/images/portfolio/5839.webp)" }}></div>
+                <CoverBg className="main-biz__bg" src="/images/portfolio/5839.webp" sizes="(max-width: 1024px) 100vw, 50vw" />
                 <div className="main-biz__con">
                   <span className="main-biz__num">02</span>
                   <strong className="main-biz__tit">주거 인테리어</strong>
@@ -132,7 +130,7 @@ export default async function Page() {
             </li>
             <li className="main-biz__item">
               <Link href="/business#commercial">
-                <div className="main-biz__bg" style={{ backgroundImage: "url(/images/portfolio/5831.webp)" }}></div>
+                <CoverBg className="main-biz__bg" src="/images/portfolio/5831.webp" sizes="(max-width: 1024px) 100vw, 50vw" />
                 <div className="main-biz__con">
                   <span className="main-biz__num">03</span>
                   <strong className="main-biz__tit">상업공간 리모델링</strong>
@@ -142,7 +140,7 @@ export default async function Page() {
             </li>
             <li className="main-biz__item">
               <Link href="/business#civil">
-                <div className="main-biz__bg" style={{ backgroundImage: "url(/images/portfolio/5873.webp)" }}></div>
+                <CoverBg className="main-biz__bg" src="/images/portfolio/5873.webp" sizes="(max-width: 1024px) 100vw, 50vw" />
                 <div className="main-biz__con">
                   <span className="main-biz__num">04</span>
                   <strong className="main-biz__tit">토목 · 철거 공사</strong>
@@ -152,7 +150,7 @@ export default async function Page() {
             </li>
             <li className="main-biz__item">
               <Link href="/business#floor">
-                <div className="main-biz__bg" style={{ backgroundImage: "url(/images/portfolio/5856.webp)" }}></div>
+                <CoverBg className="main-biz__bg" src="/images/portfolio/5856.webp" sizes="(max-width: 1024px) 100vw, 50vw" />
                 <div className="main-biz__con">
                   <span className="main-biz__num">05</span>
                   <strong className="main-biz__tit">방수 · 바닥 공사</strong>
@@ -234,7 +232,7 @@ export default async function Page() {
 
 
         <section className="main-contact">
-          <div className="main-contact__bg" style={{ backgroundImage: "url(/images/portfolio/5795.webp)" }}></div>
+          <CoverBg className="main-contact__bg" src="/images/portfolio/5795.webp" />
           <div className="inner" data-reveal>
             <p className="main-contact__en">CONTACT US</p>
             <h3 className="main-contact__tit">공사 상담이 필요하신가요?</h3>
