@@ -133,3 +133,37 @@ test("cards link to the detail page", async ({ page }) => {
   const link = cards(page).first().locator("a");
   await expect(link).toHaveAttribute("href", /^\/portfolio\/\d+$/);
 });
+
+test("list view never requests a map SDK", async ({ page }) => {
+  const sdk: string[] = [];
+  page.on("request", (r) => {
+    if (/dapi\.kakao\.com|oapi\.map\.naver\.com/.test(r.url())) sdk.push(r.url());
+  });
+  await page.goto("/portfolio");
+  await expect(cards(page)).toHaveCount(12);
+  await page.waitForLoadState("networkidle");
+  expect(sdk).toEqual([]);
+});
+
+test("?view=map without map keys shows the notice, and a region button reveals its cards", async ({ page }) => {
+  await page.goto("/portfolio?view=map");
+  await expect(page.getByRole("button", { name: "지도", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("지도를 불러오지 못했습니다. 아래 지역 목록을 이용해 주세요.")).toBeVisible();
+  await expect(page.locator(".work__list")).toHaveCount(0);
+  const region = page.locator(".region-list__btn").first();
+  const count = Number((await region.locator(".region-list__count").textContent())!);
+  await region.click();
+  await expect(region).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".work__map-works .work__list > li")).toHaveCount(count);
+  await page.locator(".work__map-works .work__card").first().click();
+  await expect(page).toHaveURL(/\/portfolio\/\d+$/);
+});
+
+test("the 목록/지도 toggle switches view and syncs ?view=", async ({ page }) => {
+  await page.goto("/portfolio");
+  await page.getByRole("button", { name: "지도", exact: true }).click();
+  await expect(page).toHaveURL(/view=map/);
+  await page.getByRole("button", { name: "목록", exact: true }).click();
+  await expect(page).not.toHaveURL(/view=/);
+  await expect(cards(page)).toHaveCount(12);
+});

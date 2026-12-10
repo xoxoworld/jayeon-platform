@@ -10,6 +10,11 @@ const STATUS_OPTIONS: { value: WorkStatus | "all"; label: string }[] = [
   { value: "completed", label: "준공" },
 ];
 
+const VIEW_OPTIONS: { value: Filters["view"]; label: string }[] = [
+  { value: "list", label: "목록" },
+  { value: "map", label: "지도" },
+];
+
 export function PortfolioFilters({
   filters,
   years,
@@ -62,6 +67,13 @@ export function PortfolioFilters({
             </option>
           ))}
         </select>
+      </div>
+      <div className="work__seg" role="group" aria-label="보기 방식">
+        {VIEW_OPTIONS.map((o) => (
+          <button key={o.value} type="button" aria-pressed={filters.view === o.value} onClick={() => onChange({ view: o.value })}>
+            {o.label}
+          </button>
+        ))}
       </div>
       <div className="work__seg" role="group" aria-label="진행 상태">
         {STATUS_OPTIONS.map((o) => (

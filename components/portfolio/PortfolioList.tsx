@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { Category, Region, Work } from "@/lib/data/types";
 import { applyFilters, DEFAULT_FILTERS, toSearch, workYears, type PortfolioFilters as Filters } from "@/lib/portfolio/filters";
 import { PortfolioFilters } from "./PortfolioFilters";
+import { PortfolioMapView } from "./PortfolioMapView";
 import { WorkCard } from "./WorkCard";
 
 const PER_PAGE = 12;
@@ -99,7 +100,7 @@ export function PortfolioList({
               </button>
             </div>
           ) : filters.view === "map" ? (
-            <div className="work__map-slot">{/* PortfolioMapView (Task 7) */}</div>
+            <PortfolioMapView works={filtered} />
           ) : (
             <ul className="work__list">
               {visible.map((work, i) => (
