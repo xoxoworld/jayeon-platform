@@ -95,7 +95,7 @@ async function initKakao(el: HTMLElement): Promise<Api> {
         const content = makePin(g);
         pins.set(g.region.code, content);
         content.addEventListener("click", () => select(g.region.code));
-        return new maps.CustomOverlay({ map, position: pos, content, xAnchor: 0.5, yAnchor: 1 });
+        return new maps.CustomOverlay({ map, position: pos, content, xAnchor: 0, yAnchor: 0 });
       });
       map.relayout();
       if (groups.length === 1) {
