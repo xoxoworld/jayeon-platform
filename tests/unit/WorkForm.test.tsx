@@ -85,3 +85,33 @@ describe("WorkForm portfolio details", () => {
     expect(screen.getByText("5/300")).toBeTruthy();
   });
 });
+
+describe("WorkForm values survive a form action", () => {
+  const results = {
+    error: { ok: false, message: "입력값을 확인해 주세요.", fields: { title: "x" } },
+    ok: { ok: true },
+  } as const;
+
+  for (const [name, result] of Object.entries(results)) {
+    it(`keeps every new control after an ${name} result`, async () => {
+      const action = vi.fn().mockResolvedValue(result);
+      const { container } = render(<WorkForm categories={categories} regions={regions} action={action} />);
+      fireEvent.change(container.querySelector("select[name=region_code]")!, { target: { value: "41590" } });
+      fireEvent.click(screen.getByLabelText("진행중"));
+      fireEvent.change(screen.getByLabelText("착공일"), { target: { value: "2026-03-01" } });
+      fireEvent.change(screen.getByLabelText("발주처"), { target: { value: "company" } });
+      fireEvent.change(screen.getByLabelText("소개"), { target: { value: "소개글" } });
+      fireEvent.click(screen.getByLabelText("대표 실적"));
+      (screen.getByRole("button", { name: "저장" }) as HTMLButtonElement).form!.requestSubmit();
+      await screen.findByText(name === "ok" ? "저장됨" : "x");
+      expect((container.querySelector("select[name=region_code]") as HTMLSelectElement).value).toBe("41590");
+      expect((screen.getByLabelText("진행중") as HTMLInputElement).checked).toBe(true);
+      expect((screen.getByLabelText("준공") as HTMLInputElement).checked).toBe(false);
+      expect((screen.getByLabelText("준공일") as HTMLInputElement).disabled).toBe(true);
+      expect((screen.getByLabelText("착공일") as HTMLInputElement).value).toBe("2026-03-01");
+      expect((screen.getByLabelText("발주처") as HTMLSelectElement).value).toBe("company");
+      expect((screen.getByLabelText("소개") as HTMLTextAreaElement).value).toBe("소개글");
+      expect((screen.getByLabelText("대표 실적") as HTMLInputElement).checked).toBe(true);
+    });
+  }
+});

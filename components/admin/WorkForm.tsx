@@ -51,6 +51,11 @@ export function WorkForm({ categories, regions, work, action }: Props) {
     value: v[k],
     onChange: (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value })),
   });
+  // Selects must be remounted with defaultValue: a controlled <select> leaves no defaultSelected for the reset to restore.
+  const bindSelect = (k: TextKey) => {
+    const { value, ...rest } = bind(k);
+    return { ...rest, defaultValue: value };
+  };
   const inProgress = v.status === "in_progress";
   const sidos = [...new Set(regions.map((r) => r.sido))];
   const fields = state && !state.ok ? (state.fields ?? {}) : {};
@@ -70,7 +75,7 @@ export function WorkForm({ categories, regions, work, action }: Props) {
       </label>
       <label className="admin-field">
         <span>분야</span>
-        <select {...bind("category_slug")}>
+        <select key={`category-${round}`} {...bindSelect("category_slug")}>
           {categories.map((c) => (
             <option key={c.slug} value={c.slug}>
               {c.label}
@@ -81,7 +86,7 @@ export function WorkForm({ categories, regions, work, action }: Props) {
       </label>
       <label className="admin-field">
         <span>지역</span>
-        <select {...bind("region_code")}>
+        <select key={`region-${round}`} {...bindSelect("region_code")}>
           <option value="">선택 안 함</option>
           {sidos.map((sido) => (
             <optgroup key={sido} label={sido}>
@@ -97,7 +102,7 @@ export function WorkForm({ categories, regions, work, action }: Props) {
         </select>
         {err("region_code")}
       </label>
-      <fieldset className="admin-field admin-field__radios">
+      <fieldset key={`status-${round}`} className="admin-field admin-field__radios">
         <legend>상태</legend>
         {(["completed", "in_progress"] as const).map((st) => (
           <label key={st}>
@@ -132,7 +137,7 @@ export function WorkForm({ categories, regions, work, action }: Props) {
       </label>
       <label className="admin-field">
         <span>발주처</span>
-        <select {...bind("client_type")}>
+        <select key={`client-${round}`} {...bindSelect("client_type")}>
           <option value="">선택 안 함</option>
           {(Object.keys(CLIENT_LABEL) as (keyof typeof CLIENT_LABEL)[]).map((c) => (
             <option key={c} value={c}>
