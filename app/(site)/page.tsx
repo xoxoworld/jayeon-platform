@@ -8,6 +8,7 @@ import { getSiteStats, getWorks } from "@/lib/data";
 import { StatsCounter } from "@/components/main/StatsCounter";
 import { MainEffects } from "@/components/main/MainEffects";
 import { CoverBg } from "@/components/common/CoverBg";
+import { AfterLoad } from "@/components/common/AfterLoad";
 
 export const metadata: Metadata = {
   title: "자연건축",
@@ -26,13 +27,13 @@ export default async function Page() {
                 <CoverBg className="main-visual__bg" src="/images/portfolio/5842.webp" priority />
               </div>
               <div className="swiper-slide">
-                <CoverBg className="main-visual__bg" src="/images/portfolio/5811.webp" />
+                <CoverBg className="main-visual__bg" src="/images/portfolio/5811.webp" defer />
               </div>
               <div className="swiper-slide">
-                <CoverBg className="main-visual__bg" src="/images/portfolio/5830.webp" />
+                <CoverBg className="main-visual__bg" src="/images/portfolio/5830.webp" defer />
               </div>
               <div className="swiper-slide">
-                <CoverBg className="main-visual__bg" src="/images/portfolio/5783.webp" />
+                <CoverBg className="main-visual__bg" src="/images/portfolio/5783.webp" defer />
               </div>
             </div>
           </div>
@@ -74,8 +75,16 @@ export default async function Page() {
               <Link href="/company" className="btn btn--line btn--arrow">회사소개</Link>
             </div>
             <div className="main-about__img" data-reveal>
-              <div className="main-about__img-big"><img src="/images/portfolio/5812.webp" alt="철골 구조물 시공 현장" loading="lazy" /></div>
-              <div className="main-about__img-sm"><img src="/images/portfolio/5839_s.webp" alt="주거 인테리어 시공" loading="lazy" /></div>
+              <div className="main-about__img-big">
+                <AfterLoad>
+                  <Image src="/images/portfolio/5812.webp" alt="철골 구조물 시공 현장" fill sizes="(max-width: 1024px) 82vw, 40vw" />
+                </AfterLoad>
+              </div>
+              <div className="main-about__img-sm">
+                <AfterLoad>
+                  <Image src="/images/portfolio/5839_s.webp" alt="주거 인테리어 시공" fill sizes="(max-width: 1024px) 42vw, 20vw" />
+                </AfterLoad>
+              </div>
             </div>
           </div>
         </section>
@@ -110,7 +119,7 @@ export default async function Page() {
           <ul className="main-biz__list" data-reveal>
             <li className="main-biz__item is-active">
               <Link href="/business#steel">
-                <CoverBg className="main-biz__bg" src="/images/portfolio/5812.webp" sizes="(max-width: 1024px) 100vw, 50vw" />
+                <CoverBg className="main-biz__bg" src="/images/portfolio/5812.webp" sizes="(max-width: 1024px) 100vw, 50vw" defer />
                 <div className="main-biz__con">
                   <span className="main-biz__num">01</span>
                   <strong className="main-biz__tit">철골 · 판넬 공사</strong>
@@ -120,7 +129,7 @@ export default async function Page() {
             </li>
             <li className="main-biz__item">
               <Link href="/business#residence">
-                <CoverBg className="main-biz__bg" src="/images/portfolio/5839.webp" sizes="(max-width: 1024px) 100vw, 50vw" />
+                <CoverBg className="main-biz__bg" src="/images/portfolio/5839.webp" sizes="(max-width: 1024px) 100vw, 50vw" defer />
                 <div className="main-biz__con">
                   <span className="main-biz__num">02</span>
                   <strong className="main-biz__tit">주거 인테리어</strong>
@@ -130,7 +139,7 @@ export default async function Page() {
             </li>
             <li className="main-biz__item">
               <Link href="/business#commercial">
-                <CoverBg className="main-biz__bg" src="/images/portfolio/5831.webp" sizes="(max-width: 1024px) 100vw, 50vw" />
+                <CoverBg className="main-biz__bg" src="/images/portfolio/5831.webp" sizes="(max-width: 1024px) 100vw, 50vw" defer />
                 <div className="main-biz__con">
                   <span className="main-biz__num">03</span>
                   <strong className="main-biz__tit">상업공간 리모델링</strong>
@@ -140,7 +149,7 @@ export default async function Page() {
             </li>
             <li className="main-biz__item">
               <Link href="/business#civil">
-                <CoverBg className="main-biz__bg" src="/images/portfolio/5873.webp" sizes="(max-width: 1024px) 100vw, 50vw" />
+                <CoverBg className="main-biz__bg" src="/images/portfolio/5873.webp" sizes="(max-width: 1024px) 100vw, 50vw" defer />
                 <div className="main-biz__con">
                   <span className="main-biz__num">04</span>
                   <strong className="main-biz__tit">토목 · 철거 공사</strong>
@@ -150,7 +159,7 @@ export default async function Page() {
             </li>
             <li className="main-biz__item">
               <Link href="/business#floor">
-                <CoverBg className="main-biz__bg" src="/images/portfolio/5856.webp" sizes="(max-width: 1024px) 100vw, 50vw" />
+                <CoverBg className="main-biz__bg" src="/images/portfolio/5856.webp" sizes="(max-width: 1024px) 100vw, 50vw" defer />
                 <div className="main-biz__con">
                   <span className="main-biz__num">05</span>
                   <strong className="main-biz__tit">방수 · 바닥 공사</strong>
@@ -182,7 +191,9 @@ export default async function Page() {
                   <div className="swiper-slide" key={work.id}>
                     <Link href={`/portfolio?cat=${work.category}`}>
                       <div className="main-work__img">
-                        <Image src={work.images[0]?.thumbUrl ?? work.coverUrl} alt="" fill sizes="(max-width: 768px) 85vw, (max-width: 1280px) 45vw, 30vw" />
+                        <AfterLoad>
+                          <Image src={work.images[0]?.thumbUrl ?? work.coverUrl} alt="" fill sizes="(max-width: 768px) 85vw, (max-width: 1280px) 45vw, 30vw" />
+                        </AfterLoad>
                       </div>
                       <span className="main-work__cate">{work.categoryLabel}</span>
                     </Link>
@@ -232,7 +243,7 @@ export default async function Page() {
 
 
         <section className="main-contact">
-          <CoverBg className="main-contact__bg" src="/images/portfolio/5795.webp" />
+          <CoverBg className="main-contact__bg" src="/images/portfolio/5795.webp" defer />
           <div className="inner" data-reveal>
             <p className="main-contact__en">CONTACT US</p>
             <h3 className="main-contact__tit">공사 상담이 필요하신가요?</h3>
