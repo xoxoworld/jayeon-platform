@@ -78,6 +78,17 @@ describe("createWork", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/admin/works", "layout");
   });
 
+  it("maps an unknown region (23503) to a region_code field error", async () => {
+    as("owner", [{ error: { code: "23503", message: "fk" } }]);
+    const r = await actions.createWork(null, form({ ...valid, region_code: "99999" }));
+    expect(r).toMatchObject({ ok: false, fields: { region_code: "지역을 다시 선택해 주세요." } });
+  });
+
+  it("maps a check violation (23514) to the generic message", async () => {
+    as("owner", [{ error: { code: "23514", message: "check" } }]);
+    expect(await actions.createWork(null, form(valid))).toEqual({ ok: false, message: "입력값을 확인해 주세요." });
+  });
+
   it("demo over quota shows the 5-work message", async () => {
     as("demo", [{ error: { code: "42501", message: "rls" } }]);
     expect(await actions.createWork(null, form(valid))).toEqual({
@@ -95,6 +106,12 @@ describe("updateWork", () => {
       message: "데모 계정은 직접 만든 실적만 수정할 수 있습니다 (DB 권한으로 차단됨)",
     });
     expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("maps 23503 on update too", async () => {
+    as("owner", [{ error: { code: "23503", message: "fk" } }]);
+    const r = await actions.updateWork(1, null, form({ ...valid, region_code: "99999" }));
+    expect(r).toMatchObject({ ok: false, fields: { region_code: "지역을 다시 선택해 주세요." } });
   });
 
   it("returns ok and updates the tag for an owner", async () => {

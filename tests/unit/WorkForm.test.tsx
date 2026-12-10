@@ -4,15 +4,21 @@ import { WorkForm } from "@/components/admin/WorkForm";
 
 afterEach(cleanup);
 const categories = [{ slug: "steel", label: "철골" }];
+const regions = [
+  { code: "11110", sido: "서울", name: "종로구", lat: 37.5, lng: 127 },
+  { code: "41590", sido: "경기", name: "화성시", lat: 37.2, lng: 127 },
+  { code: "41220", sido: "경기", name: "평택시", lat: 37, lng: 127 },
+  { code: "26110", sido: "부산", name: "중구", lat: 35, lng: 129 },
+];
 
 describe("WorkForm", () => {
   it("new work has 공개 unchecked", () => {
-    render(<WorkForm categories={categories} action={vi.fn()} />);
+    render(<WorkForm categories={categories} regions={regions} action={vi.fn()} />);
     expect((screen.getByLabelText("공개") as HTMLInputElement).checked).toBe(false);
   });
 
   it("does not require a title", () => {
-    render(<WorkForm categories={categories} action={vi.fn()} />);
+    render(<WorkForm categories={categories} regions={regions} action={vi.fn()} />);
     expect((screen.getByLabelText("제목") as HTMLInputElement).required).toBe(false);
   });
 
@@ -22,7 +28,7 @@ describe("WorkForm", () => {
       message: "입력값을 확인해 주세요.",
       fields: { title: "제목을 입력해 주세요." },
     });
-    render(<WorkForm categories={categories} action={action} />);
+    render(<WorkForm categories={categories} regions={regions} action={action} />);
     fireEvent.change(screen.getByLabelText("제목"), { target: { value: "x" } });
     (screen.getByRole("button", { name: "저장" }) as HTMLButtonElement).form!.requestSubmit();
     expect(await screen.findByText("제목을 입력해 주세요.")).toBeTruthy();
@@ -35,18 +41,47 @@ describe("WorkForm input retention", () => {
     const action = vi.fn().mockResolvedValue({
       ok: false,
       message: "입력값을 확인해 주세요.",
-      fields: { completed_on: "완료일을 YYYY-MM-DD 형식으로 입력해 주세요." },
+      fields: { completed_on: "준공일을 YYYY-MM-DD 형식으로 입력해 주세요." },
     });
-    render(<WorkForm categories={categories} action={action} />);
+    render(<WorkForm categories={categories} regions={regions} action={action} />);
     fireEvent.change(screen.getByLabelText("제목"), { target: { value: "창고 신축" } });
-    fireEvent.change(screen.getByLabelText("위치"), { target: { value: "경기 화성" } });
+    fireEvent.change(screen.getByLabelText("현장 규모"), { target: { value: "연면적 1,200㎡" } });
     fireEvent.change(screen.getByLabelText("순서"), { target: { value: "7" } });
     fireEvent.click(screen.getByLabelText("공개"));
     (screen.getByRole("button", { name: "저장" }) as HTMLButtonElement).form!.requestSubmit();
-    await screen.findByText("완료일을 YYYY-MM-DD 형식으로 입력해 주세요.");
+    await screen.findByText("준공일을 YYYY-MM-DD 형식으로 입력해 주세요.");
     expect((screen.getByLabelText("제목") as HTMLInputElement).value).toBe("창고 신축");
-    expect((screen.getByLabelText("위치") as HTMLInputElement).value).toBe("경기 화성");
+    expect((screen.getByLabelText("현장 규모") as HTMLInputElement).value).toBe("연면적 1,200㎡");
     expect((screen.getByLabelText("순서") as HTMLInputElement).value).toBe("7");
     expect((screen.getByLabelText("공개") as HTMLInputElement).checked).toBe(true);
+  });
+});
+
+describe("WorkForm portfolio details", () => {
+  it("groups regions by sido with a leading 선택 안 함", () => {
+    const { container } = render(<WorkForm categories={categories} regions={regions} action={vi.fn()} />);
+    expect(container.querySelectorAll("select[name=region_code] optgroup")).toHaveLength(3);
+    const first = container.querySelector("select[name=region_code] option") as HTMLOptionElement;
+    expect(first.textContent).toBe("선택 안 함");
+    expect(first.value).toBe("");
+  });
+
+  it("disables and clears 준공일 when in progress", () => {
+    render(<WorkForm categories={categories} regions={regions} action={vi.fn()} />);
+    const done = screen.getByLabelText("준공일") as HTMLInputElement;
+    fireEvent.change(done, { target: { value: "2026-05-01" } });
+    expect(done.disabled).toBe(false);
+    fireEvent.click(screen.getByLabelText("진행중"));
+    expect(done.disabled).toBe(true);
+    expect(done.value).toBe("");
+    fireEvent.click(screen.getByLabelText("준공"));
+    expect(done.disabled).toBe(false);
+  });
+
+  it("shows the summary character count", () => {
+    render(<WorkForm categories={categories} regions={regions} action={vi.fn()} />);
+    expect(screen.getByText("0/300")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("소개"), { target: { value: "안녕하세요" } });
+    expect(screen.getByText("5/300")).toBeTruthy();
   });
 });

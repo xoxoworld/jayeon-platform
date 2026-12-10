@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ClientType, WorkStatus } from "@/lib/data/types";
 
 type Bucket = "portfolio" | "portfolio-demo";
 
@@ -7,8 +8,15 @@ export type AdminWork = {
   title: string | null;
   categorySlug: string;
   categoryLabel: string;
-  location: string | null;
+  regionCode: string | null;
+  regionName: string | null;
+  status: WorkStatus;
+  startedOn: string | null;
   completedOn: string | null;
+  scale: string | null;
+  clientType: ClientType | null;
+  summary: string | null;
+  isFeatured: boolean;
   isPublished: boolean;
   isDemo: boolean;
   isSeed: boolean;
@@ -36,8 +44,15 @@ type WorkRow = {
   id: number;
   category_slug: string;
   title: string | null;
-  location: string | null;
+  region_code: string | null;
+  regions: { sido: string; name: string } | null;
+  status: WorkStatus;
+  started_on: string | null;
   completed_on: string | null;
+  scale: string | null;
+  client_type: ClientType | null;
+  summary: string | null;
+  is_featured: boolean;
   is_published: boolean;
   is_demo: boolean;
   is_seed: boolean;
@@ -47,8 +62,8 @@ type WorkRow = {
 };
 
 const SELECT =
-  "id, category_slug, title, location, completed_on, is_published, is_demo, is_seed, sort_order, " +
-  "categories(label), work_images(id, path, thumb_path, sort_order, storage_bucket)";
+  "id, category_slug, title, region_code, status, started_on, completed_on, scale, client_type, summary, is_featured, " +
+  "is_published, is_demo, is_seed, sort_order, categories(label), regions(sido, name),  work_images(id, path, thumb_path, sort_order, storage_bucket)";
 
 const byOrder = (a: ImageRow, b: ImageRow) =>
   a.sort_order - b.sort_order || a.id - b.id;
@@ -87,8 +102,15 @@ function toAdminWork(
     title: row.title,
     categorySlug: row.category_slug,
     categoryLabel: row.categories?.label ?? "",
-    location: row.location,
+    regionCode: row.region_code,
+    regionName: row.regions ? `${row.regions.sido} ${row.regions.name}` : null,
+    status: row.status,
+    startedOn: row.started_on,
     completedOn: row.completed_on,
+    scale: row.scale,
+    clientType: row.client_type,
+    summary: row.summary,
+    isFeatured: row.is_featured,
     isPublished: row.is_published,
     isDemo: row.is_demo,
     isSeed: row.is_seed,

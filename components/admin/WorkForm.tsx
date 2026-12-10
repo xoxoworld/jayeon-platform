@@ -3,14 +3,17 @@
 import { useActionState, useState } from "react";
 import type { WorkFormState } from "@/app/admin/(panel)/works/actions";
 import type { AdminWork } from "@/lib/admin/works";
+import type { Region } from "@/lib/data/types";
+import { CLIENT_LABEL, STATUS_LABEL } from "@/lib/portfolio/format";
 
 type Props = {
   categories: { slug: string; label: string }[];
+  regions: Region[];
   work?: AdminWork;
   action: (prev: WorkFormState, formData: FormData) => Promise<WorkFormState>;
 };
 
-export function WorkForm({ categories, work, action }: Props) {
+export function WorkForm({ categories, regions, work, action }: Props) {
   // The form reset leaves a controlled checkbox unchecked in the DOM; remounting it re-applies state.
   const [round, setRound] = useState(0);
   const [state, formAction, pending] = useActionState<WorkFormState, FormData>(async (prev, fd) => {
@@ -22,16 +25,34 @@ export function WorkForm({ categories, work, action }: Props) {
   const [v, setV] = useState({
     title: work?.title ?? "",
     category_slug: work?.categorySlug ?? categories[0]?.slug ?? "",
-    location: work?.location ?? "",
+    region_code: work?.regionCode ?? "",
+    status: work?.status ?? "completed",
+    started_on: work?.startedOn ?? "",
     completed_on: work?.completedOn ?? "",
+    scale: work?.scale ?? "",
+    client_type: work?.clientType ?? "",
+    summary: work?.summary ?? "",
+    is_featured: work?.isFeatured ?? false,
     sort_order: String(work?.sortOrder ?? 0),
     is_published: work?.isPublished ?? false,
   });
-  const bind = (k: "title" | "category_slug" | "location" | "completed_on" | "sort_order") => ({
+  type TextKey =
+    | "title"
+    | "category_slug"
+    | "region_code"
+    | "started_on"
+    | "completed_on"
+    | "scale"
+    | "client_type"
+    | "summary"
+    | "sort_order";
+  const bind = (k: TextKey) => ({
     name: k,
     value: v[k],
     onChange: (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value })),
   });
+  const inProgress = v.status === "in_progress";
+  const sidos = [...new Set(regions.map((r) => r.sido))];
   const fields = state && !state.ok ? (state.fields ?? {}) : {};
   const err = (name: string) =>
     fields[name] ? (
@@ -59,19 +80,88 @@ export function WorkForm({ categories, work, action }: Props) {
         {err("category_slug")}
       </label>
       <label className="admin-field">
-        <span>위치</span>
-        <input {...bind("location")} maxLength={80} />
-        {err("location")}
+        <span>지역</span>
+        <select {...bind("region_code")}>
+          <option value="">선택 안 함</option>
+          {sidos.map((sido) => (
+            <optgroup key={sido} label={sido}>
+              {regions
+                .filter((r) => r.sido === sido)
+                .map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.name}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+        {err("region_code")}
+      </label>
+      <fieldset className="admin-field admin-field__radios">
+        <legend>상태</legend>
+        {(["completed", "in_progress"] as const).map((st) => (
+          <label key={st}>
+            <input
+              type="radio"
+              name="status"
+              value={st}
+              checked={v.status === st}
+              onChange={() =>
+                setV((p) => ({ ...p, status: st, completed_on: st === "in_progress" ? "" : p.completed_on }))
+              }
+            />
+            {STATUS_LABEL[st]}
+          </label>
+        ))}
+        {err("status")}
+      </fieldset>
+      <label className="admin-field">
+        <span>착공일</span>
+        <input {...bind("started_on")} placeholder="YYYY-MM-DD" />
+        {err("started_on")}
       </label>
       <label className="admin-field">
-        <span>완료일</span>
-        <input {...bind("completed_on")} placeholder="YYYY-MM-DD" />
+        <span>준공일</span>
+        <input {...bind("completed_on")} placeholder="YYYY-MM-DD" disabled={inProgress} />
         {err("completed_on")}
       </label>
+      <label className="admin-field">
+        <span>현장 규모</span>
+        <input {...bind("scale")} maxLength={40} />
+        {err("scale")}
+      </label>
+      <label className="admin-field">
+        <span>발주처</span>
+        <select {...bind("client_type")}>
+          <option value="">선택 안 함</option>
+          {(Object.keys(CLIENT_LABEL) as (keyof typeof CLIENT_LABEL)[]).map((c) => (
+            <option key={c} value={c}>
+              {CLIENT_LABEL[c]}
+            </option>
+          ))}
+        </select>
+        {err("client_type")}
+      </label>
+      <div className="admin-field">
+        <label htmlFor="work-summary">소개</label>
+        <textarea id="work-summary" {...bind("summary")} maxLength={300} rows={4} />
+        <span className="admin-field__hint">{v.summary.length}/300</span>
+        {err("summary")}
+      </div>
       <label className="admin-field">
         <span>순서</span>
         <input {...bind("sort_order")} type="number" min={0} max={9999} />
         {err("sort_order")}
+      </label>
+      <label className="admin-field admin-field--check">
+        <input
+          key={`featured-${round}`}
+          type="checkbox"
+          name="is_featured"
+          checked={v.is_featured}
+          onChange={(e) => setV((p) => ({ ...p, is_featured: e.target.checked }))}
+        />
+        <span>대표 실적</span>
       </label>
       <label className="admin-field admin-field--check">
         <input
