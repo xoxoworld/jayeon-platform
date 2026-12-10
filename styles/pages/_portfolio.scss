@@ -478,7 +478,7 @@
       border-top: 1px solid $c-line;
     }
     dl > div:first-child { border-top: 0; }
-    dt { flex: 0 0 90px; font-weight: 600; color: $c-gray; }
+    dt { flex: 0 0 90px; font-weight: 600; color: #5f5f5f; } // $c-gray fails AA (4.4:1) on the $c-bg panel
     dd { flex: 1; color: $c-text; }
   }
 

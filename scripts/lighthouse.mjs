@@ -13,7 +13,8 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const PAGES = ["/", "/portfolio", "/contact", "/contact/faq", "/company", "/business"];
+// A work's id differs per database, so ":featured" becomes the first /portfolio/<id> link on the home page.
+const PAGES = ["/", "/portfolio", "/portfolio/:featured", "/contact", "/contact/faq", "/company", "/business"];
 const FORMS = ["mobile", "desktop"];
 
 const args = process.argv.slice(2);
@@ -25,6 +26,12 @@ if (!base || !lhDir || !Number.isInteger(runs) || runs < 1) {
   console.error("usage: LIGHTHOUSE_DIR=... [CHROME_PATH=...] node scripts/lighthouse.mjs <baseUrl> [--runs 3]");
   process.exit(1);
 }
+
+const pages = await (async () => {
+  const id = (await (await fetch(`${base}/`)).text()).match(/href="\/portfolio\/(\d+)"/)?.[1];
+  if (!id) throw new Error("no featured work link on the home page: seed works and mark some featured");
+  return PAGES.map((p) => p.replace(":featured", id));
+})();
 
 const require = createRequire(join(lhDir, "package.json"));
 const resolve = (name) => pathToFileURL(require.resolve(name)).href;
@@ -47,7 +54,7 @@ if (process.env.LH_SETUP_URL) {
 }
 const rows = [];
 try {
-  for (const path of PAGES) {
+  for (const path of pages) {
     for (const form of FORMS) {
       const samples = [];
       for (let i = 0; i < runs; i++) {
