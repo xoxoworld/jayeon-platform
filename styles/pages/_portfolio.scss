@@ -26,7 +26,7 @@
   }
 
   &__count {
-    margin: 60px 0 20px;
+    margin: 40px 0 20px;
     font-size: 15px;
     color: $c-gray;
 
@@ -42,11 +42,12 @@
       animation: workIn 0.6s $ease both;
     }
 
-    button {
-      display: block;
-      width: 100%;
-      text-align: left;
-    }
+  }
+
+  &__card {
+    display: block;
+    width: 100%;
+    text-align: left;
   }
 
   &__img {
@@ -76,8 +77,87 @@
       transition: opacity 0.4s;
     }
   }
-  &__list button:hover &__img img { transform: scale(1.08); }
-  &__list button:hover &__img::after { opacity: 1; }
+  &__card:hover &__img img, &__card:focus-visible &__img img { transform: scale(1.08); }
+  &__card:hover &__img::after, &__card:focus-visible &__img::after { opacity: 1; }
+
+  &__badge {
+    position: absolute;
+    top: 10px; left: 10px;
+    z-index: 1;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: $c-white;
+    background: $c-primary;
+    border-radius: 50px;
+  }
+
+  &__tit {
+    display: block;
+    margin-top: 4px;
+    font-size: 15px;
+    color: $c-text;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__meta {
+    display: block;
+    margin-top: 2px;
+    font-size: 14px;
+    color: $c-gray;
+  }
+
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 14px 16px;
+    margin-top: 40px;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    label { font-size: 13px; font-weight: 600; color: $c-gray; }
+
+    input, select {
+      height: 46px;
+      padding: 0 16px;
+      font-size: 15px;
+      color: $c-text;
+      background: $c-white;
+      border: 1px solid $c-line;
+      border-radius: 6px;
+
+      &:focus-visible { outline: 2px solid $c-primary; outline-offset: 1px; }
+    }
+
+    &--search input { width: 280px; }
+  }
+
+  &__seg {
+    display: flex;
+
+    button {
+      height: 46px;
+      padding: 0 20px;
+      font-size: 15px;
+      color: $c-gray;
+      border: 1px solid $c-line;
+      margin-left: -1px;
+      transition: all 0.3s;
+
+      &:first-child { margin-left: 0; border-radius: 6px 0 0 6px; }
+      &:last-child { border-radius: 0 6px 6px 0; }
+      &:hover { color: $c-primary; }
+      &[aria-pressed="true"] { color: $c-white; background: $c-primary; border-color: $c-primary; position: relative; }
+    }
+  }
 
   &__cate {
     display: block;
@@ -91,6 +171,8 @@
     padding: 100px 0;
     text-align: center;
     color: $c-gray;
+
+    p { margin-bottom: 24px; }
   }
 
   &__more {
@@ -113,7 +195,12 @@
 
       button { flex: 0 0 auto; height: 40px; padding: 0 18px; font-size: 14px; }
     }
-    &__count { margin: 30px 0 14px; font-size: 14px; }
+    &__controls { margin-top: 24px; gap: 12px; }
+    &__field { flex: 1 1 100%; &--search input { width: 100%; } }
+    &__seg { flex: 1 1 100%; button { flex: 1; } }
+    &__count { margin: 24px 0 14px; font-size: 14px; }
+    &__tit { font-size: 14px; }
+    &__meta { font-size: 13px; }
     &__list { grid-template-columns: repeat(2, 1fr); gap: 20px 10px; }
     &__cate { margin-top: 8px; font-size: 14px; }
     &__more { margin-top: 40px; }

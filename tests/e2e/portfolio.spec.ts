@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 const seed: { id: number; cat: string }[] = JSON.parse(readFileSync("supabase/seed/works.json", "utf8"));
 const TOTAL = seed.length;
+const IN_PROGRESS = JSON.parse(readFileSync("supabase/seed/work-details.json", "utf8")).filter((w: { status: string }) => w.status === "in_progress").length;
 const CIVIL = seed.filter((w) => w.cat === "civil").length;
 
 const cards = (page: import("@playwright/test").Page) => page.locator(".work__list > li");
@@ -42,52 +43,11 @@ test("tab click syncs ?cat= in the URL", async ({ page }) => {
   await expect(page.locator(".work__count strong")).toHaveText(String(CIVIL));
 });
 
-test("viewer opens, navigates with arrows, closes with Escape and restores focus", async ({ page }) => {
-  await page.goto("/portfolio");
-  const first = cards(page).first().locator("button");
-  await first.click();
-  const viewer = page.getByRole("dialog");
-  await expect(viewer).toBeVisible();
-  await expect(viewer.locator(".viewer__info")).toContainText(`1 / ${TOTAL}`);
-  await page.keyboard.press("ArrowRight");
-  await expect(viewer.locator(".viewer__info")).toContainText(`2 / ${TOTAL}`);
-  await page.keyboard.press("Escape");
-  await expect(viewer).toBeHidden();
-  await expect(first).toBeFocused();
-});
-
 test("thumbnails load through the image optimizer", async ({ page }) => {
   await page.goto("/portfolio");
   const img = cards(page).first().locator("img");
   await img.scrollIntoViewIfNeeded();
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
-});
-
-test.describe("viewer is a real modal", () => {
-  test("Tab keeps focus inside the viewer", async ({ page }) => {
-    await page.goto("/portfolio");
-    await cards(page).first().locator("button").click();
-    const viewer = page.getByRole("dialog");
-    await expect(viewer).toBeVisible();
-    for (let i = 0; i < 6; i++) {
-      await page.keyboard.press("Tab");
-      expect(await viewer.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-    }
-    await page.keyboard.press("Shift+Tab");
-    expect(await viewer.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-  });
-
-  test.describe("with reduced motion (no Lenis)", () => {
-    test.use({ reducedMotion: "reduce" });
-    test("locks page scroll while open", async ({ page }) => {
-      await page.goto("/portfolio");
-      await cards(page).first().locator("button").click();
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await expect(page.locator("body")).toHaveClass(/is-lock/);
-      await page.keyboard.press("Escape");
-      await expect(page.locator("body")).not.toHaveClass(/is-lock/);
-    });
-  });
 });
 
 test("filter tabs follow the ARIA tabs keyboard pattern", async ({ page }) => {
@@ -124,4 +84,52 @@ test("rapid tab clicks settle on the last choice", async ({ page }) => {
     await page.waitForTimeout(100);
   }
   await expect(page).toHaveURL(/\?cat=floor$/);
+});
+
+test("?q=수원 narrows the list and survives a reload", async ({ page }) => {
+  await page.goto("/portfolio?q=수원");
+  const count = page.locator(".work__count strong");
+  await expect(page.getByRole("searchbox", { name: "실적 검색" })).toHaveValue("수원");
+  const n = Number(await count.textContent());
+  expect(n).toBeGreaterThan(0);
+  expect(n).toBeLessThan(TOTAL);
+  await page.reload();
+  await expect(count).toHaveText(String(n));
+  await expect(page.getByRole("searchbox", { name: "실적 검색" })).toHaveValue("수원");
+});
+
+test("typing in search filters and syncs ?q= after the debounce", async ({ page }) => {
+  await page.goto("/portfolio");
+  await page.getByRole("searchbox", { name: "실적 검색" }).fill("수원");
+  await expect(page).toHaveURL(/\?q=/);
+  await expect(page.locator(".work__count strong")).not.toHaveText(String(TOTAL));
+});
+
+test("?status=in_progress&year=2024 has no results and resets from the empty state", async ({ page }) => {
+  await page.goto("/portfolio?status=in_progress&year=2024");
+  await expect(page.locator(".work__count strong")).toHaveText("0");
+  await expect(page.getByText("조건에 맞는 실적이 없습니다")).toBeVisible();
+  await page.getByRole("button", { name: "필터 초기화" }).click();
+  await expect(page.locator(".work__count strong")).toHaveText(String(TOTAL));
+  await expect(page).toHaveURL(/\/portfolio$/);
+});
+
+test("status button filters to in-progress works", async ({ page }) => {
+  await page.goto("/portfolio");
+  const btn = page.getByRole("button", { name: "진행중", exact: true });
+  await btn.click();
+  await expect(btn).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".work__count strong")).toHaveText(String(IN_PROGRESS));
+  await expect(page).toHaveURL(/status=in_progress/);
+});
+
+test("invalid ?year=abc&status=foo falls back to all works", async ({ page }) => {
+  await page.goto("/portfolio?year=abc&status=foo");
+  await expect(page.locator(".work__count strong")).toHaveText(String(TOTAL));
+});
+
+test("cards link to the detail page", async ({ page }) => {
+  await page.goto("/portfolio");
+  const link = cards(page).first().locator("a");
+  await expect(link).toHaveAttribute("href", /^\/portfolio\/\d+$/);
 });
