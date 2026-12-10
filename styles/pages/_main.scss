@@ -179,6 +179,7 @@
   }
 
   &__img-big {
+    position: relative;
     width: 82%;
     aspect-ratio: 4 / 3;
     margin-left: auto;
@@ -708,4 +709,11 @@
 @keyframes stats-swing {
   0%, 100% { transform: rotate(0); }
   50% { transform: rotate(6deg); }
+}
+
+// Decorative section backgrounds rendered by <CoverBg> (next/image, fill)
+.main-visual__bg,
+.main-biz__bg,
+.main-contact__bg {
+  img { object-fit: cover; object-position: center; }
 }

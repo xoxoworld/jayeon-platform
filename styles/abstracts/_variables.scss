@@ -14,7 +14,7 @@ $c-white: #fff;
 
 // 폰트
 $ff-base: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
-$ff-en: 'Montserrat', $ff-base;
+$ff-en: var(--font-montserrat), $ff-base;
 
 // 레이아웃
 $inner: 1400px;
