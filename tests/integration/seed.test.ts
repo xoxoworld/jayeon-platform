@@ -1,11 +1,18 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { seedDatabase } from "../../scripts/seed";
+import type { LegacyWork } from "../../lib/seed/mapWorks";
+import { parseWorkDetails } from "../../lib/seed/workDetails";
 import { cleanupFixtures, FIXTURE_PREFIX } from "../../lib/seed/fixtures";
 import { serviceClient } from "./helpers";
 
 const admin = serviceClient();
 const countSeedWorks = async () =>
   (await admin.from("works").select("id", { count: "exact", head: true }).eq("is_seed", true)).count;
+const details = parseWorkDetails(
+  JSON.parse(readFileSync(path.join(process.cwd(), "supabase/seed/work-details.json"), "utf8")),
+);
 
 afterAll(async () => {
   await seedDatabase(admin); // leave the shared DB in its normal seeded state
@@ -35,6 +42,49 @@ describe("seeded works", () => {
       expect(w.cover_path).toBeNull();
       expect(w.work_images).toHaveLength(1);
     }
+  });
+});
+
+describe("reseed keeps ids", () => {
+  const idsByLegacy = async () => {
+    const { data, error } = await admin.from("works").select("id, legacy_id").eq("is_seed", true);
+    expect(error).toBeNull();
+    return new Map(data!.map((w) => [w.legacy_id as number, w.id as number]));
+  };
+
+  it("re-seeding keeps work ids", async () => {
+    await seedDatabase(admin);
+    const before = await idsByLegacy();
+    expect(before.size).toBeGreaterThan(0);
+    await seedDatabase(admin);
+    expect(await idsByLegacy()).toEqual(before);
+  });
+
+  it("re-seeding restores seed fields an admin changed, and removes seed rows no longer listed", async () => {
+    await seedDatabase(admin);
+    const works = JSON.parse(readFileSync(path.join(process.cwd(), "supabase/seed/works.json"), "utf8")) as LegacyWork[];
+    const target = works.find((w) => !details.some((d) => d.legacy_id === w.id))!;
+    await admin.from("works").update({ title: "__changed__", is_published: false }).eq("legacy_id", target.id);
+
+    await seedDatabase(admin, { works: works.slice(1) });
+    expect((await admin.from("works").select("id").eq("legacy_id", works[0].id)).data).toEqual([]);
+
+    await seedDatabase(admin);
+    const row = (await admin.from("works").select("title, is_published, work_images(id)").eq("legacy_id", target.id).single()).data!;
+    expect(row).toMatchObject({ title: null, is_published: true });
+    expect(row.work_images).toHaveLength(1);
+  });
+
+  it("seeded works carry their details", async () => {
+    await seedDatabase(admin);
+    expect(details.length).toBeGreaterThan(0);
+    const { data, error } = await admin
+      .from("works")
+      .select("legacy_id, title, region_code, status, started_on, completed_on, scale, client_type, summary, is_featured")
+      .in("legacy_id", details.map((d) => d.legacy_id));
+    expect(error).toBeNull();
+    const byId = new Map(data!.map((w) => [w.legacy_id, w]));
+    for (const d of details) expect(byId.get(d.legacy_id)).toEqual(d);
   });
 });
 

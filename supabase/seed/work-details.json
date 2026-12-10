@@ -1,0 +1,38 @@
+[
+  {
+    "legacy_id": 5878,
+    "title": "용인시 빌라 전체 리모델링",
+    "region_code": "gg-yongin",
+    "status": "in_progress",
+    "started_on": "2026-10-12",
+    "completed_on": null,
+    "scale": "전용 59㎡",
+    "client_type": "individual",
+    "summary": "주방 가구와 타일 벽, 조명을 새로 들이고 바닥과 벽 마감을 바꾸는 세대 전체 리모델링입니다. 현재 마감 공사를 진행하고 있습니다.",
+    "is_featured": true
+  },
+  {
+    "legacy_id": 5875,
+    "title": "화성시 단독주택 기초 콘크리트 공사",
+    "region_code": "gg-hwaseong",
+    "status": "completed",
+    "started_on": "2025-06-09",
+    "completed_on": "2025-07-25",
+    "scale": "건축면적 165㎡",
+    "client_type": "individual",
+    "summary": "단독주택 신축 부지의 기초 거푸집 설치와 철근 배근, 콘크리트 타설까지 기초 공사 전 과정을 맡았습니다.",
+    "is_featured": false
+  },
+  {
+    "legacy_id": 5871,
+    "title": "수원시 근린생활시설 골조 공사",
+    "region_code": "gg-suwon",
+    "status": "completed",
+    "started_on": "2025-03-17",
+    "completed_on": "2025-06-27",
+    "scale": "연면적 820㎡",
+    "client_type": "company",
+    "summary": "비계와 거푸집을 세워 지상층 골조를 올린 근린생활시설 신축 공사입니다. 안전 난간과 작업 발판을 갖추고 공정을 진행했습니다.",
+    "is_featured": true
+  }
+]

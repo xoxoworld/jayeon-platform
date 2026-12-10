@@ -1,0 +1,120 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { buildWorkDetailsSql, parseWorkDetails, type WorkDetail } from "@/lib/seed/workDetails";
+
+const valid: WorkDetail = {
+  legacy_id: 101,
+  title: "화성시 물류창고 철골 신축",
+  region_code: "gg-hwaseong",
+  status: "completed",
+  started_on: "2023-03-02",
+  completed_on: "2023-07-28",
+  scale: "연면적 1,650㎡",
+  client_type: "company",
+  summary: "철골 구조와 샌드위치 판넬 외장으로 지은 물류창고입니다.",
+  is_featured: false,
+};
+const a: WorkDetail = { ...valid, legacy_id: 1 };
+const b: WorkDetail = { ...valid, legacy_id: 2, title: "수원시 단독주택 기초 공사", status: "in_progress", completed_on: null };
+
+describe("parseWorkDetails", () => {
+  it("accepts valid rows", () => {
+    expect(parseWorkDetails([valid, b])).toEqual([valid, b]);
+  });
+
+  it("accepts an empty list", () => {
+    expect(parseWorkDetails([])).toEqual([]);
+  });
+
+  it("rejects in_progress with completed_on", () => {
+    expect(() => parseWorkDetails([{ ...valid, status: "in_progress" }])).toThrow();
+  });
+
+  it("rejects completed without completed_on", () => {
+    expect(() => parseWorkDetails([{ ...valid, completed_on: null }])).toThrow();
+  });
+
+  it("rejects started_on after completed_on", () => {
+    expect(() => parseWorkDetails([{ ...valid, started_on: "2023-08-01" }])).toThrow();
+  });
+
+  it("rejects malformed dates", () => {
+    expect(() => parseWorkDetails([{ ...valid, started_on: "2023-3-2" }])).toThrow();
+    expect(() => parseWorkDetails([{ ...valid, completed_on: "2023-02-30" }])).toThrow();
+  });
+
+  it("rejects titles over 80 characters", () => {
+    expect(() => parseWorkDetails([{ ...valid, title: "가".repeat(81) }])).toThrow();
+    expect(parseWorkDetails([{ ...valid, title: "가".repeat(80) }])).toHaveLength(1);
+  });
+
+  it("rejects unknown region code, status and client type shapes", () => {
+    expect(() => parseWorkDetails([{ ...valid, region_code: "busan-jung" }])).toThrow();
+    expect(() => parseWorkDetails([{ ...valid, status: "done" }])).toThrow();
+    expect(() => parseWorkDetails([{ ...valid, client_type: "person" }])).toThrow();
+  });
+
+  it("rejects address- or phone-like text in title/summary", () => {
+    for (const bad of ["수원시 123-45 창고", "문의 010-1234-5678", "OO번지 주택", "302호수 리모델링"]) {
+      expect(() => parseWorkDetails([{ ...valid, summary: bad }])).toThrow();
+      expect(() => parseWorkDetails([{ ...valid, title: bad }])).toThrow();
+    }
+  });
+
+  it("rejects duplicate legacy_id", () => {
+    expect(() => parseWorkDetails([a, { ...b, legacy_id: 1 }])).toThrow(/1/);
+  });
+
+  it("rejects a non-array", () => {
+    expect(() => parseWorkDetails({})).toThrow();
+  });
+});
+
+describe("buildWorkDetailsSql", () => {
+  it("buildWorkDetailsSql is deterministic and escapes quotes", () => {
+    const sql = buildWorkDetailsSql([{ ...valid, title: "O'Brien 창고" }]);
+    expect(sql).toContain("'O''Brien 창고'");
+    expect(buildWorkDetailsSql([b, a])).toBe(buildWorkDetailsSql([a, b]));
+  });
+
+  it("fills only empty columns of seed rows, matched by legacy_id", () => {
+    const sql = buildWorkDetailsSql([a, b]);
+    expect(sql).toContain("update public.works w set");
+    expect(sql).toContain("title = coalesce(w.title, d.title)");
+    expect(sql).toContain("is_featured = w.is_featured or d.is_featured");
+    expect(sql).toContain("status = case when w.status = 'completed' and w.completed_on is null then d.status else w.status end");
+    expect(sql).toContain("where w.legacy_id = d.legacy_id and w.is_seed;");
+    expect(sql).toContain("'2023-03-02'::date");
+    // legacy_id ascending
+    expect(sql.indexOf("(1, ")).toBeLessThan(sql.indexOf("(2, "));
+    expect(sql).toMatch(/\(2, [^\n]*'in_progress', '2023-03-02'::date, null::date,/);
+  });
+
+  it("emits a no-op comment (not an empty values list) for no rows", () => {
+    const sql = buildWorkDetailsSql([]);
+    expect(sql).not.toMatch(/values\s*\(\s*\)/i);
+    expect(sql).not.toContain("update public.works");
+    expect(sql.trim().startsWith("--")).toBe(true);
+  });
+});
+
+describe("seed files", () => {
+  const root = process.cwd();
+  const json = JSON.parse(readFileSync(path.join(root, "supabase/seed/work-details.json"), "utf8"));
+
+  it("work-details.json is valid and refers to seed works", () => {
+    const details = parseWorkDetails(json);
+    expect(details.length).toBeGreaterThan(0);
+    const legacy = new Set(
+      (JSON.parse(readFileSync(path.join(root, "supabase/seed/works.json"), "utf8")) as { id: number }[]).map((w) => w.id),
+    );
+    for (const d of details) expect(legacy.has(d.legacy_id)).toBe(true);
+  });
+
+  it("the generated migration matches work-details.json", () => {
+    // Compare without line-ending differences (git core.autocrlf may check the file out with CRLF).
+    const migration = readFileSync(path.join(root, "supabase/migrations/20261213000003_seed_work_details.sql"), "utf8").replace(/\r\n/g, "\n");
+    expect(migration).toBe(buildWorkDetailsSql(parseWorkDetails(json)));
+  });
+});
