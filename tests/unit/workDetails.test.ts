@@ -83,7 +83,13 @@ describe("buildWorkDetailsSql", () => {
     expect(sql).toContain("update public.works w set");
     expect(sql).toContain("title = coalesce(w.title, d.title)");
     expect(sql).toContain("is_featured = w.is_featured or d.is_featured");
-    expect(sql).toContain("status = case when w.status = 'completed' and w.completed_on is null then d.status else w.status end");
+    // Dates and status are one unit: filled only while all three are untouched.
+    const untouched = "w.started_on is null and w.completed_on is null and w.status = 'completed'";
+    for (const col of ["started_on", "completed_on", "status"]) {
+      expect(sql).toContain(`${col} = case when ${untouched} then d.${col} else w.${col} end`);
+    }
+    expect(sql).not.toContain("coalesce(w.started_on");
+    expect(sql).not.toContain("coalesce(w.completed_on");
     expect(sql).toContain("where w.legacy_id = d.legacy_id and w.is_seed;");
     expect(sql).toContain("'2023-03-02'::date");
     // legacy_id ascending

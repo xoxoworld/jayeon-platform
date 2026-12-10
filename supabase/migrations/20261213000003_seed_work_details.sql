@@ -1,12 +1,15 @@
 -- 생성 파일 — npx tsx scripts/gen-work-details-sql.ts로만 수정
 -- Source: supabase/seed/work-details.json. Fills demo details into existing seed works
 -- (matched by legacy_id) without overwriting values an admin already set.
+-- started_on, completed_on and status are filled together, and only while the row still
+-- has no dates and the default status; otherwise all three stay as they are, so the
+-- dates can never end up out of order (works_dates_order).
 update public.works w set
   title = coalesce(w.title, d.title),
   region_code = coalesce(w.region_code, d.region_code),
-  started_on = coalesce(w.started_on, d.started_on),
-  completed_on = case when d.status = 'in_progress' then w.completed_on else coalesce(w.completed_on, d.completed_on) end,
-  status = case when w.status = 'completed' and w.completed_on is null then d.status else w.status end,
+  started_on = case when w.started_on is null and w.completed_on is null and w.status = 'completed' then d.started_on else w.started_on end,
+  completed_on = case when w.started_on is null and w.completed_on is null and w.status = 'completed' then d.completed_on else w.completed_on end,
+  status = case when w.started_on is null and w.completed_on is null and w.status = 'completed' then d.status else w.status end,
   scale = coalesce(w.scale, d.scale), client_type = coalesce(w.client_type, d.client_type),
   summary = coalesce(w.summary, d.summary),
   is_featured = w.is_featured or d.is_featured
