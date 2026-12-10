@@ -5,6 +5,10 @@
 //
 // Lighthouse is deliberately not a project dependency: install it anywhere
 // (`npm i lighthouse@12` in a scratch folder) and point LIGHTHOUSE_DIR at it.
+//
+// Protected Vercel previews: set LH_SETUP_URL to a share link (`?_vercel_share=...`).
+// It is opened once before measuring so the browser holds the auth cookie;
+// Lighthouse's storage reset keeps cookies.
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -35,6 +39,12 @@ const median = (xs) => {
 };
 
 const chrome = await launch({ chromePath: process.env.CHROME_PATH, chromeFlags: ["--headless=new", "--no-sandbox"] });
+if (process.env.LH_SETUP_URL) {
+  const devtools = `http://127.0.0.1:${chrome.port}/json`;
+  const tab = await (await fetch(`${devtools}/new?${process.env.LH_SETUP_URL}`, { method: "PUT" })).json();
+  await new Promise((r) => setTimeout(r, 5000));
+  await fetch(`${devtools}/close/${tab.id}`);
+}
 const rows = [];
 try {
   for (const path of PAGES) {
