@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { Category, Region, Work } from "@/lib/data/types";
 import { applyFilters, DEFAULT_FILTERS, toSearch, workYears, type PortfolioFilters as Filters } from "@/lib/portfolio/filters";
@@ -27,16 +27,19 @@ export function PortfolioList({
   const filtered = useMemo(() => applyFilters(works, filters), [works, filters]);
   const visible = filtered.slice(0, shown);
 
+  // Latest committed filters, so patches (e.g. a debounced q) merge onto current state
+  // and the setState updater stays pure.
+  const filtersRef = useRef(filters);
+
   const update = useCallback(
     (patch: Partial<Filters>) => {
-      setFilters((prev) => {
-        const next = { ...prev, ...patch };
-        // URL-only update: Next syncs history.replaceState with its router, so no server
-        // round-trip and no remount (which would drop keyboard focus and "더보기" state).
-        window.history.replaceState(null, "", pathname + toSearch(next));
-        return next;
-      });
+      const next = { ...filtersRef.current, ...patch };
+      filtersRef.current = next;
+      setFilters(next);
       setShown(PER_PAGE);
+      // URL-only update: Next syncs history.replaceState with its router, so no server
+      // round-trip and no remount (which would drop keyboard focus and "더보기" state).
+      window.history.replaceState(null, "", pathname + toSearch(next));
     },
     [pathname],
   );

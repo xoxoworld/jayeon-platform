@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Work } from "@/lib/data/types";
@@ -91,5 +92,28 @@ describe("PortfolioList", () => {
     setup();
     const link = screen.getByRole("link", { name: /수원 공장/ });
     expect(link.getAttribute("href")).toBe("/portfolio/1");
+  });
+
+  it("writes the URL once per change (not from a state updater) and keeps the last choice", () => {
+    vi.useFakeTimers();
+    const spy = vi.spyOn(window.history, "replaceState");
+    render(
+      <StrictMode>
+        <PortfolioList works={works} categories={categories} regions={[]} initial={DEFAULT_FILTERS} />
+      </StrictMode>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "진행중" }));
+    expect(spy).toHaveBeenCalledTimes(1);
+    // Debounced q lands after a status change: it must merge, not overwrite status.
+    fireEvent.change(screen.getByRole("searchbox", { name: "실적 검색" }), { target: { value: "화성" } });
+    fireEvent.click(screen.getByRole("tab", { name: "철골 · 판넬" }));
+    expect(spy).toHaveBeenCalledTimes(2);
+    act(() => void vi.advanceTimersByTime(250));
+    expect(spy).toHaveBeenCalledTimes(3);
+    const url = String(spy.mock.calls.at(-1)?.[2]);
+    expect(url).toContain("status=in_progress");
+    expect(url).toContain("cat=steel");
+    expect(url).toContain("q=");
+    expect(document.querySelector(".work__count strong")?.textContent).toBe("1");
   });
 });
