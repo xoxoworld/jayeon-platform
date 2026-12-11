@@ -12,7 +12,7 @@ type U = { id: string; client: SupabaseClient };
 let owner: U, staff: U, demo: U, nobody: U;
 let seedWorkId: number;
 
-const workBase = { category_slug: "steel", location: "서울", is_published: true };
+const workBase = { category_slug: "steel", is_published: true };
 
 async function insertWork(client: SupabaseClient, suffix: string, extra: Record<string, unknown> = {}) {
   return client
@@ -101,7 +101,7 @@ describe("demo isolation", () => {
 
   it("demo can update and delete its own work", async () => {
     const w = await mustInsertWork(demo.client, "own");
-    const upd = await demo.client.from("works").update({ location: "부산" }).eq("id", w.id).select("id");
+    const upd = await demo.client.from("works").update({ title: `${TAG}-own-edited` }).eq("id", w.id).select("id");
     expect(upd.data).toHaveLength(1);
     const del = await demo.client.from("works").delete().eq("id", w.id).select("id");
     expect(del.data).toHaveLength(1);
