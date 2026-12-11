@@ -14,10 +14,12 @@
 // layout
 @use 'layout/header';
 @use 'layout/footer';
+@use 'layout/cta-bar';
 @use 'layout/sub';
 
 // pages
 @use 'pages/main';
+@use 'pages/home-trust';
 @use 'pages/company';
 @use 'pages/business';
 @use 'pages/portfolio';

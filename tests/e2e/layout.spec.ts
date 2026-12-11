@@ -89,3 +89,45 @@ test.describe("mobile menu and history", () => {
     await expect(page.locator("#mMenu")).toHaveAttribute("aria-hidden", "true");
   });
 });
+
+test.describe("mobile CTA bar", () => {
+  test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+
+  test("is fixed at the bottom without hiding the footer or the quick menu", async ({ page }) => {
+    await page.goto("/company");
+    const bar = page.locator("nav.cta-bar");
+    await expect(bar).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(page.locator(".footer__copy")).toBeInViewport();
+    const barBox = (await bar.boundingBox())!;
+    const copy = (await page.locator(".footer__copy").boundingBox())!;
+    expect(copy.y + copy.height).toBeLessThanOrEqual(barBox.y);
+    const tel = (await page.locator(".quick__btn--tel").boundingBox())!;
+    expect(tel.y + tel.height).toBeLessThanOrEqual(barBox.y);
+  });
+
+  test("marks the visit booking page as current", async ({ page }) => {
+    await page.goto("/contact/visit");
+    await expect(page.locator("nav.cta-bar a[href='/contact/visit']")).toHaveAttribute("aria-current", "page");
+  });
+});
+
+test.describe("no CTA bar", () => {
+  test("on desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await expect(page.locator("nav.cta-bar")).toBeHidden();
+  });
+
+  test("on admin pages", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/login");
+    await expect(page.locator("nav.cta-bar")).toHaveCount(0);
+  });
+});
+
+test("admin pages get no bottom padding for the public CTA bar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/login");
+  await expect(page.locator("body")).toHaveCSS("padding-bottom", "0px");
+});

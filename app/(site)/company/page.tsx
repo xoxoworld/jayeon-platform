@@ -1,10 +1,13 @@
 import { SubVisualBg } from "@/components/common/SubVisualBg";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { CERTIFICATIONS, HISTORY } from "@/lib/content/trust";
+import { historyByYear } from "@/lib/home/trust";
+import { DemoBadge } from "@/components/home/DemoBadge";
 
 export const metadata: Metadata = {
   title: "회사소개",
-  description: "자연과 사람을 생각하는 건축을 지향하는 자연건축의 인사말과 비전을 소개합니다.",
+  description: "자연과 사람을 생각하는 건축을 지향하는 자연건축의 인사말과 비전, 연혁과 면허 · 인증을 소개합니다.",
 };
 
 export default function Page() {
@@ -69,6 +72,54 @@ export default function Page() {
                 <strong>책임 시공</strong>
                 <p>시작부터 마감까지<br />끝까지 책임집니다.</p>
               </li>
+            </ul>
+          </div>
+        </section>
+
+        <section className="history sub-con" id="history" data-demo>
+          <div className="inner">
+            <div className="sec-tit sec-tit--center" data-reveal>
+              <span className="sec-tit__en">HISTORY</span>
+              <h3 className="sec-tit__ko">
+                연혁 <DemoBadge />
+              </h3>
+            </div>
+            <ol className="history__list">
+              {historyByYear(HISTORY).map((g) => (
+                <li key={g.year} className="history__year" data-reveal>
+                  <strong className="history__num">{g.year}</strong>
+                  <ul>
+                    {g.items.map((h) => (
+                      <li key={h.text}>
+                        {h.month && <span className="history__month">{String(h.month).padStart(2, "0")}</span>}
+                        {h.text}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="certs" data-demo>
+          <div className="inner">
+            <div className="sec-tit sec-tit--center" data-reveal>
+              <span className="sec-tit__en">LICENSE · CERTIFICATION</span>
+              <h3 className="sec-tit__ko">
+                면허 · 인증 <DemoBadge />
+              </h3>
+            </div>
+            <ul className="certs__list">
+              {CERTIFICATIONS.map((c) => (
+                <li key={c.number} data-reveal>
+                  <strong>{c.name}</strong>
+                  <dl>
+                    <div><dt>발급</dt><dd>{c.issuer}</dd></div>
+                    <div><dt>번호</dt><dd>{c.number}</dd></div>
+                  </dl>
+                </li>
+              ))}
             </ul>
           </div>
         </section>

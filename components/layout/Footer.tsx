@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { NAV, telHref } from "./nav";
 import { QuickMenu } from "./QuickMenu";
+import { CtaBar } from "./CtaBar";
 
 export function Footer() {
   return (
@@ -32,6 +33,7 @@ export function Footer() {
         </div>
       </footer>
       <QuickMenu />
+      <CtaBar />
     </>
   );
 }

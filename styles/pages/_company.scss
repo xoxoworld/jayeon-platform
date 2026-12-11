@@ -87,3 +87,61 @@
   }
 }
 
+
+// ===== 연혁 (데모) =====
+.history {
+  scroll-margin-top: $header-h;
+
+  &__list { max-width: 900px; margin: 0 auto; border-left: 2px solid $c-line; }
+
+  &__year {
+    position: relative;
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 20px;
+    padding: 0 0 48px 40px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      left: -7px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: $c-primary;
+    }
+    &:last-child { padding-bottom: 0; }
+
+    ul li { font-size: 17px; line-height: 1.7; color: $c-text; word-break: keep-all; & + li { margin-top: 8px; } }
+  }
+
+  &__num { font-family: $ff-en; font-size: 30px; font-weight: 800; line-height: 1.1; color: $c-primary; }
+  &__month { display: inline-block; width: 36px; font-family: $ff-en; font-weight: 700; color: $c-gray; }
+
+  @include mo {
+    scroll-margin-top: $header-h-m;
+    &__year { grid-template-columns: 1fr; gap: 10px; padding: 0 0 32px 24px; ul li { font-size: 15px; } }
+    &__num { font-size: 24px; }
+  }
+}
+
+// ===== 면허 · 인증 (데모) =====
+.certs {
+  padding: 0 0 160px;
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+
+    li { padding: 32px 24px; border-top: 3px solid $c-point; background: $c-bg; }
+    strong { display: block; font-size: 18px; line-height: 1.4; color: $c-black; word-break: keep-all; }
+    dl { margin-top: 18px; font-size: 14px; color: $c-gray-dk; div { display: flex; gap: 10px; } div + div { margin-top: 4px; } }
+    dt { font-weight: 600; color: $c-text; }
+  }
+
+  @include pc { &__list { grid-template-columns: repeat(3, 1fr); } }
+  @include tab { padding-bottom: 100px; }
+  @include mo { padding-bottom: 70px; &__list { grid-template-columns: 1fr; li { padding: 22px 20px; } strong { font-size: 16px; } } }
+}

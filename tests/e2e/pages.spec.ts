@@ -59,3 +59,48 @@ test("main featured works link to the work detail page", async ({ page }) => {
   await expect(page).toHaveURL(/\/portfolio\/\d+$/);
   await expect(page.locator("h1.work-detail__tit")).toBeVisible();
 });
+
+test("main leads to visit booking and marks demo sections", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".quick-cta a[href='/contact/visit']")).toBeVisible();
+  await expect(page.locator("section[data-demo] .demo-badge")).toHaveCount(4);
+  const faq = page.locator(".faq-preview details").first();
+  await faq.scrollIntoViewIfNeeded();
+  await faq.locator("summary").click();
+  await expect(faq).toHaveAttribute("open", "");
+});
+
+test("company page shows demo history and certifications", async ({ page }) => {
+  await page.goto("/company#history");
+  await expect(page.locator("#history")).toBeInViewport();
+  await expect(page.locator("#history .demo-badge")).toBeVisible();
+  await expect(page.locator("#history")).toContainText("2011");
+  await expect(page.locator(".certs li").first()).toContainText(/데모-\d{4}-\d{2}/);
+});
+
+/** WCAG contrast of an element's text against the nearest opaque background behind it. */
+async function contrast(page: import("@playwright/test").Page, selector: string): Promise<number> {
+  return page.locator(selector).first().evaluate((el) => {
+    const rgb = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number);
+    const lum = ([r, g, b]: number[]) => {
+      const f = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!);
+    };
+    let bg: number[] = [255, 255, 255];
+    for (let n: Element | null = el; n; n = n.parentElement) {
+      const c = rgb(getComputedStyle(n).backgroundColor);
+      if (c.length === 3 || (c.length === 4 && c[3] === 1)) { bg = c.slice(0, 3); break; }
+    }
+    const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(bg)].sort((x, y) => y - x);
+    return (a! + 0.05) / (b! + 0.05);
+  });
+}
+
+test("new home and company text meets WCAG AA contrast", async ({ page }) => {
+  await page.goto("/");
+  expect(await contrast(page, ".quick-cta__item--tel .quick-cta__desc")).toBeGreaterThanOrEqual(4.5);
+  expect(await contrast(page, ".cert-strip__item span")).toBeGreaterThanOrEqual(4.5);
+  expect(await contrast(page, ".partner-strip__list li")).toBeGreaterThanOrEqual(3);
+  await page.goto("/company");
+  expect(await contrast(page, ".certs dd")).toBeGreaterThanOrEqual(4.5);
+});

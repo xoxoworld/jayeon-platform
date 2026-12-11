@@ -1,16 +1,24 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { SITE } from "@/lib/site";
-import { telHref } from "@/components/layout/nav";
 import { LocationMap } from "@/components/location/LocationMap";
-import { getSiteStats, getWorks } from "@/lib/data";
+import { getFaqs, getSiteStats, getWorks } from "@/lib/data";
 import { StatsCounter } from "@/components/main/StatsCounter";
 import { MainEffects } from "@/components/main/MainEffects";
 import { CoverBg } from "@/components/common/CoverBg";
 import { AfterLoad } from "@/components/common/AfterLoad";
 import { featuredWorks } from "@/lib/portfolio/featured";
 import { STATUS_LABEL, regionLabel, workTitle } from "@/lib/portfolio/format";
+import { PROCESS_STEPS } from "@/lib/content/trust";
+import { QuickCta } from "@/components/home/QuickCta";
+import { CertStrip } from "@/components/home/CertStrip";
+import { RegionSummary } from "@/components/home/RegionSummary";
+import { Strengths } from "@/components/home/Strengths";
+import { Testimonials } from "@/components/home/Testimonials";
+import { HistoryPreview } from "@/components/home/HistoryPreview";
+import { PartnerStrip } from "@/components/home/PartnerStrip";
+import { FaqPreview } from "@/components/home/FaqPreview";
+import { ContactSplit } from "@/components/home/ContactSplit";
 
 export const metadata: Metadata = {
   title: "자연건축",
@@ -18,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const [stats, allWorks] = await Promise.all([getSiteStats(), getWorks()]);
+  const [stats, allWorks, faqs] = await Promise.all([getSiteStats(), getWorks(), getFaqs()]);
   const works = featuredWorks(allWorks);
 
   return (
@@ -61,6 +69,9 @@ export default async function Page() {
 
           <a href="#mainAbout" className="main-visual__scroll">SCROLL</a>
         </section>
+
+        <QuickCta />
+        <CertStrip />
 
 
         <section className="main-about" id="mainAbout">
@@ -214,9 +225,13 @@ export default async function Page() {
             <div className="main-work__more" data-reveal>
               <Link href="/portfolio" className="btn btn--line btn--arrow">전체 실적 보기</Link>
             </div>
+
+            <RegionSummary works={allWorks} />
           </div>
         </section>
       )}
+
+        <Strengths />
 
 
         <section className="main-process">
@@ -226,46 +241,29 @@ export default async function Page() {
               <h3 className="sec-tit__ko">공사 진행 과정</h3>
             </div>
             <ol className="main-process__list">
-              <li data-reveal>
-                <span className="main-process__step">STEP 01</span>
-                <strong>상담 및 현장 확인</strong>
-                <p>전화 상담 후 직접 현장을 방문해<br />상태와 조건을 확인합니다.</p>
-              </li>
-              <li data-reveal>
-                <span className="main-process__step">STEP 02</span>
-                <strong>견적 및 공사 협의</strong>
-                <p>공사 범위와 일정, 비용을<br />투명하게 안내해 드립니다.</p>
-              </li>
-              <li data-reveal>
-                <span className="main-process__step">STEP 03</span>
-                <strong>시공 진행</strong>
-                <p>협의한 내용대로<br />책임지고 시공합니다.</p>
-              </li>
-              <li data-reveal>
-                <span className="main-process__step">STEP 04</span>
-                <strong>완료 확인</strong>
-                <p>고객과 함께 마감 상태를<br />꼼꼼히 확인합니다.</p>
-              </li>
+              {PROCESS_STEPS.map((step, i) => (
+                <li key={step.title} data-reveal>
+                  <span className="main-process__step">STEP {String(i + 1).padStart(2, "0")}</span>
+                  <strong>{step.title}</strong>
+                  <p>{step.desc}</p>
+                  {i === 0 && (
+                    <div className="main-process__links">
+                      <Link href="/contact">견적문의</Link>
+                      <Link href="/contact/visit">방문예약</Link>
+                    </div>
+                  )}
+                </li>
+              ))}
             </ol>
           </div>
         </section>
 
 
-        <section className="main-contact">
-          <CoverBg className="main-contact__bg" src="/images/portfolio/5795.webp" defer />
-          <div className="inner" data-reveal>
-            <p className="main-contact__en">CONTACT US</p>
-            <h3 className="main-contact__tit">공사 상담이 필요하신가요?</h3>
-            <p className="main-contact__desc">현장 확인 후 정확한 견적을 안내해 드립니다.</p>
-
-            <div className="main-contact__btns">
-              <a href={telHref(SITE.phone)} className="main-contact__tel">
-                <span>전화 상담</span>{SITE.phone}
-              </a>
-              <Link href="/contact" className="btn btn--primary btn--arrow">온라인 견적문의</Link>
-            </div>
-          </div>
-        </section>
+        <Testimonials works={allWorks} />
+        <HistoryPreview />
+        <PartnerStrip />
+        <FaqPreview faqs={faqs} />
+        <ContactSplit />
 
         <LocationMap />
 
