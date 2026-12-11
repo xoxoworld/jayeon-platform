@@ -5,7 +5,7 @@ import { telHref } from "@/components/layout/nav";
 /** Three ways to get in touch, right under the hero. */
 export function QuickCta() {
   return (
-    <section className="quick-cta" aria-label="빠른 상담">
+    <section className="quick-cta" aria-label="상담 방법 선택">
       <div className="inner quick-cta__inner">
         <p className="quick-cta__lead">
           <strong>공사 계획이 있으신가요?</strong> 현장 확인 후 정확한 견적을 안내해 드립니다.

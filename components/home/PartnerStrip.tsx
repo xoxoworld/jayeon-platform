@@ -1,5 +1,6 @@
 import { PARTNERS } from "@/lib/content/trust";
 import { DemoBadge } from "./DemoBadge";
+import { PartnerMarquee } from "./PartnerMarquee";
 
 /** Made-up partner names scrolling sideways (text only, no logos). Demo data. */
 export function PartnerStrip() {
@@ -10,15 +11,7 @@ export function PartnerStrip() {
           함께하는 협력사 <DemoBadge />
         </h3>
       </div>
-      <div className="partner-strip__track">
-        {[0, 1].map((copy) => (
-          <ul key={copy} className="partner-strip__list" aria-hidden={copy === 1 ? true : undefined}>
-            {PARTNERS.map((p) => (
-              <li key={p.name}>{p.name}</li>
-            ))}
-          </ul>
-        ))}
-      </div>
+      <PartnerMarquee names={PARTNERS.map((p) => p.name)} />
     </section>
   );
 }

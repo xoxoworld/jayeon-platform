@@ -12,7 +12,7 @@ export function FaqPreview({ faqs }: { faqs: Faq[] }) {
             <span className="sec-tit__en">FAQ</span>
             <h3 className="sec-tit__ko">자주 묻는 질문</h3>
           </div>
-          <Link href="/contact/faq" className="btn btn--line btn--arrow">전체 보기</Link>
+          <Link href="/contact/faq" className="btn btn--line btn--arrow">자주 묻는 질문 전체 보기</Link>
         </div>
         <div className="faq-preview__list" data-reveal>
           {faqs.slice(0, 4).map((f) => (

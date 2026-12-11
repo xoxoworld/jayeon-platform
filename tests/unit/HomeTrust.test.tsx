@@ -1,11 +1,15 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Faq, Work } from "@/lib/data/types";
 import { TESTIMONIALS } from "@/lib/content/trust";
 import { Testimonials } from "@/components/home/Testimonials";
 import { FaqPreview } from "@/components/home/FaqPreview";
 import { RegionSummary } from "@/components/home/RegionSummary";
 import { QuickCta } from "@/components/home/QuickCta";
+import { PartnerStrip } from "@/components/home/PartnerStrip";
+import { CtaBar } from "@/components/layout/CtaBar";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 afterEach(cleanup);
 
@@ -40,7 +44,7 @@ describe("FaqPreview", () => {
     const faqs: Faq[] = Array.from({ length: 6 }, (_, i) => ({ id: i, question: `질문${i}`, answer: `답${i}` }));
     const { container } = render(<FaqPreview faqs={faqs} />);
     expect(container.querySelectorAll("details summary")).toHaveLength(4);
-    expect(screen.getByRole("link", { name: /전체 보기/ }).getAttribute("href")).toBe("/contact/faq");
+    expect(screen.getByRole("link", { name: "자주 묻는 질문 전체 보기" }).getAttribute("href")).toBe("/contact/faq");
   });
 });
 
@@ -65,5 +69,36 @@ describe("QuickCta", () => {
     expect(screen.getByRole("link", { name: /견적문의/ }).getAttribute("href")).toBe("/contact");
     expect(screen.getByRole("link", { name: /방문예약/ }).getAttribute("href")).toBe("/contact/visit");
     expect(screen.getByRole("link", { name: /전화 상담/ }).getAttribute("href")).toBe("tel:00000000000");
+  });
+});
+
+describe("accessibility follow-ups", () => {
+  it("a linked testimonial keeps its quote in the link name", () => {
+    const t = TESTIMONIALS[0]!;
+    const region = { code: t.regionCode, sido: "경기", name: "x", lat: 0, lng: 0 };
+    render(<Testimonials works={[make({ id: 77, category: t.category, region })]} />);
+    const link = screen.getByRole("link");
+    expect(link.getAttribute("aria-label")).toBeNull();
+    expect(link.textContent).toContain(t.quote);
+    expect(link.textContent).toContain(t.who);
+  });
+
+  it("the partner marquee can be paused and resumed with a button", () => {
+    const { container } = render(<PartnerStrip />);
+    const button = screen.getByRole("button", { name: "협력사 목록 흐름 멈춤" });
+    const track = container.querySelector(".partner-strip__track")!;
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(track.classList.contains("is-paused")).toBe(true);
+    fireEvent.click(button);
+    expect(track.classList.contains("is-paused")).toBe(false);
+  });
+
+  it("the hero contact strip and the bottom bar have different landmark names", () => {
+    render(<><QuickCta /><CtaBar /></>);
+    const names = [...document.querySelectorAll("section[aria-label], nav[aria-label]")].map((e) => e.getAttribute("aria-label"));
+    expect(new Set(names).size).toBe(names.length);
+    expect(screen.getByRole("region", { name: "상담 방법 선택" })).toBeTruthy();
   });
 });

@@ -28,7 +28,7 @@ export function Testimonials({ works }: { works: Work[] }) {
             return (
               <li key={t.who} className="testimonials__item" data-reveal>
                 {work ? (
-                  <Link href={`/portfolio/${work.id}`} aria-label={`${t.who} 후기, 시공 사례 보기`}>
+                  <Link href={`/portfolio/${work.id}`}>
                     {body}
                   </Link>
                 ) : (
