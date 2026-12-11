@@ -35,23 +35,29 @@ describe("workInputSchema", () => {
 
   it("empty optional fields become null", () => {
     const r = parseWorkForm(
-      form({ ...base, location: "  ", completed_on: "", sort_order: "" }),
+      form({ ...base, summary: "  ", completed_on: "", sort_order: "" }),
     );
     expect(r.success && r.data).toMatchObject({
-      location: null,
+      region_code: null,
+      scale: null,
+      client_type: null,
+      summary: null,
+      started_on: null,
+      status: "completed",
+      is_featured: false,
       completed_on: null,
       sort_order: 0,
     });
     const full = parseWorkForm(
       form({
         ...base,
-        location: " 평택 ",
+        summary: " 평택 ",
         completed_on: "2026-05-01",
         sort_order: "7",
       }),
     );
     expect(full.success && full.data).toMatchObject({
-      location: "평택",
+      summary: "평택",
       completed_on: "2026-05-01",
       sort_order: 7,
     });
@@ -103,7 +109,7 @@ describe("workInputSchema field messages", () => {
 
   it("rejects an impossible date 2026-02-31", () => {
     expect(msg({ completed_on: "2026-02-31" }, "completed_on")).toBe(
-      "완료일을 YYYY-MM-DD 형식으로 입력해 주세요.",
+      "준공일을 YYYY-MM-DD 형식으로 입력해 주세요.",
     );
     expect(
       parseWorkForm(form({ ...base, completed_on: "2024-02-29" })).success,
@@ -114,5 +120,47 @@ describe("workInputSchema field messages", () => {
     expect(msg({ sort_order: "abc" }, "sort_order")).toBe(
       "순서는 정수로 입력해 주세요.",
     );
+  });
+});
+
+describe("workInputSchema portfolio details", () => {
+  const ok = (fields: Record<string, string>) => parseWorkForm(form({ ...base, ...fields }));
+  const msg = (fields: Record<string, string>, path: string) => {
+    const r = ok(fields);
+    return r.success ? null : r.error.issues.find((i) => i.path[0] === path)?.message;
+  };
+
+  it("caps scale at 40 chars", () => {
+    expect(ok({ scale: "가".repeat(40) }).success).toBe(true);
+    expect(ok({ scale: "가".repeat(41) }).success).toBe(false);
+  });
+
+  it("caps summary at 300 chars", () => {
+    expect(ok({ summary: "가".repeat(300) }).success).toBe(true);
+    expect(ok({ summary: "가".repeat(301) }).success).toBe(false);
+  });
+
+  it("maps region, client type, featured", () => {
+    const r = ok({ region_code: "41590", client_type: "company", is_featured: "on" });
+    expect(r.success && r.data).toMatchObject({ region_code: "41590", client_type: "company", is_featured: true });
+    const blank = ok({ region_code: "", client_type: "" });
+    expect(blank.success && blank.data).toMatchObject({ region_code: null, client_type: null });
+    expect(ok({ client_type: "alien" }).success).toBe(false);
+  });
+
+  it("drops completed_on when in progress", () => {
+    const r = ok({ status: "in_progress", started_on: "2026-01-10", completed_on: "2026-05-01" });
+    expect(r.success && r.data).toMatchObject({ status: "in_progress", started_on: "2026-01-10", completed_on: null });
+  });
+
+  it("rejects start after completion on completed_on", () => {
+    expect(msg({ started_on: "2026-05-02", completed_on: "2026-05-01" }, "completed_on")).toBe(
+      "준공일은 착공일 이후여야 합니다.",
+    );
+    expect(ok({ started_on: "2026-05-01", completed_on: "2026-05-01" }).success).toBe(true);
+  });
+
+  it("validates started_on format", () => {
+    expect(msg({ started_on: "2026-02-31" }, "started_on")).toBe("착공일을 YYYY-MM-DD 형식으로 입력해 주세요.");
   });
 });

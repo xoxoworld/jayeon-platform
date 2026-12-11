@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Category, Faq, SiteStat, Work } from "./types";
+import type { Category, ClientType, Faq, Region, SiteStat, Work, WorkStatus } from "./types";
 
 const BUCKET = "portfolio";
 
@@ -28,11 +28,29 @@ export function fetchCategories(client: SupabaseClient): Promise<Fetched<Categor
   );
 }
 
+export function fetchRegions(client: SupabaseClient): Promise<Fetched<Region>> {
+  return safe<Region>("regions", async () =>
+    client.from("regions").select("code, sido, name, lat, lng").order("sort_order"),
+  ).then(({ data, ok }) => ({
+    data: data.map((r) => ({ ...r, lat: Number(r.lat), lng: Number(r.lng) })),
+    ok,
+  }));
+}
+
 type WorkRow = {
   id: number;
   category_slug: string;
   title: string | null;
   cover_path: string | null;
+  region_code: string | null;
+  status: WorkStatus;
+  started_on: string | null;
+  completed_on: string | null;
+  scale: string | null;
+  client_type: ClientType | null;
+  summary: string | null;
+  is_featured: boolean;
+  regions: Region | null;
   categories: { label: string } | null;
   work_images: { path: string; thumb_path: string; sort_order: number }[];
 };
@@ -41,7 +59,10 @@ export async function fetchWorks(client: SupabaseClient): Promise<Fetched<Work>>
   const { data: rows, ok } = await safe<WorkRow>("works", async () =>
     client
       .from("works")
-      .select("id, category_slug, title, cover_path, categories(label), work_images(path, thumb_path, sort_order)")
+      .select(
+        "id, category_slug, title, cover_path, region_code, status, started_on, completed_on, scale, client_type, summary, is_featured, " +
+          "categories(label), regions(code, sido, name, lat, lng), work_images(path, thumb_path, sort_order)",
+      )
       .order("sort_order")
       .order("id", { ascending: false })
       .returns<WorkRow[]>(),
@@ -58,6 +79,16 @@ export async function fetchWorks(client: SupabaseClient): Promise<Fetched<Work>>
       title: row.title,
       coverUrl: row.cover_path ? url(row.cover_path) : (images[0]?.url ?? ""),
       images,
+      region: row.regions
+        ? { code: row.regions.code, sido: row.regions.sido, name: row.regions.name, lat: Number(row.regions.lat), lng: Number(row.regions.lng) }
+        : null,
+      status: row.status,
+      startedOn: row.started_on,
+      completedOn: row.completed_on,
+      scale: row.scale,
+      clientType: row.client_type,
+      summary: row.summary,
+      isFeatured: row.is_featured,
     };
   });
   // A work without photos has nothing to show: keep it out of the public list.

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { requireAdmin } from "@/lib/auth/admin";
-import { getCategories } from "@/lib/data";
+import { getCategories, getRegions } from "@/lib/data";
 import { getAdminWork } from "@/lib/admin/works";
 import { WorkForm } from "@/components/admin/WorkForm";
 import { WorkPhotos } from "@/components/admin/WorkPhotos";
@@ -19,7 +19,11 @@ export default async function WorkDetailPage(props: PageProps<"/admin/works/[id]
   const { id: rawId } = await props.params;
   const id = Number(rawId);
   if (!Number.isInteger(id) || id <= 0) notFound();
-  const [work, categories] = await Promise.all([getAdminWork(supabase, id), getCategories()]);
+  const [work, categories, regions] = await Promise.all([
+    getAdminWork(supabase, id),
+    getCategories(),
+    getRegions(),
+  ]);
   if (!work) notFound();
   const photosLocked = profile.role === "demo" && !work.isDemo;
 
@@ -34,7 +38,7 @@ export default async function WorkDetailPage(props: PageProps<"/admin/works/[id]
           데모 계정의 실적과 사진은 공개 사이트에 나가지 않고 매일 03:00(KST)에 지워집니다.
         </p>
       )}
-      <WorkForm categories={categories} work={work} action={updateWork.bind(null, id)} />
+      <WorkForm categories={categories} regions={regions} work={work} action={updateWork.bind(null, id)} />
       <section className="admin-panel" aria-labelledby="photos-title">
         <h2 id="photos-title" className="admin-panel__title">
           사진

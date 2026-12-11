@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/data", () => ({ getWorks: async () => [{ id: 5 }, { id: 12 }] }));
+
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -26,8 +28,12 @@ describe("robots", () => {
 });
 
 describe("sitemap", () => {
-  it("lists exactly the 9 public routes under SITE_URL", () => {
-    const urls = sitemap().map((e) => e.url);
-    expect(urls).toEqual(ROUTES.map((p) => (p === "/" ? SITE_URL : `${SITE_URL}${p}`)));
+  it("lists the 9 public routes, then each public work, under SITE_URL", async () => {
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).toEqual([
+      ...ROUTES.map((p) => (p === "/" ? SITE_URL : `${SITE_URL}${p}`)),
+      `${SITE_URL}/portfolio/5`,
+      `${SITE_URL}/portfolio/12`,
+    ]);
   });
 });

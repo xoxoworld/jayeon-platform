@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient } from "@supabase/supabase-js";
-import { fetchCategories, fetchFaqs, fetchSiteStats, fetchWorks } from "@/lib/data/queries";
+import { fetchCategories, fetchFaqs, fetchRegions, fetchSiteStats, fetchWorks } from "@/lib/data/queries";
 import { createPublicClient } from "@/lib/supabase/public";
 import { FIXTURE_PREFIX } from "@/lib/seed/fixtures";
 import { serviceClient } from "./helpers";
@@ -65,6 +65,22 @@ describe("public data queries", () => {
     ]);
     expect((await fetchFaqs(client)).data).toHaveLength(7);
     expect((await fetchSiteStats(client)).data.map((s) => s.value)).toEqual([15, 500, 5, 92]);
+  });
+
+  it("fills region and status on seed works", async () => {
+    const { data: works } = await fetchWorks(createPublicClient());
+    const withRegion = works.filter((w) => w.region);
+    expect(withRegion.length).toBeGreaterThan(0);
+    expect(withRegion[0].region?.name).toBeTruthy();
+    expect(typeof withRegion[0].region?.lat).toBe("number");
+    expect(works.every((w) => w.status === "in_progress" || w.status === "completed")).toBe(true);
+  });
+
+  it("returns the 66 regions in sort order", async () => {
+    const { data, ok } = await fetchRegions(createPublicClient());
+    expect(ok).toBe(true);
+    expect(data).toHaveLength(66);
+    expect(data[0]).toEqual(expect.objectContaining({ code: expect.any(String), sido: expect.any(String), lat: expect.any(Number) }));
   });
 
   it("returns [] instead of throwing when Supabase is unreachable", async () => {

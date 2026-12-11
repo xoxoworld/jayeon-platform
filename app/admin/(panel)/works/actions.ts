@@ -15,6 +15,24 @@ export type WorkFormState =
 const fail = (message: string) => ({ ok: false as const, message });
 const refresh = () => revalidatePath("/admin/works", "layout");
 
+function invalid(issues: { path: PropertyKey[]; message: string }[]): WorkFormState {
+  const fields: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = String(issue.path[0] ?? "");
+    if (key && !fields[key]) fields[key] = issue.message;
+  }
+  return { ok: false, message: "입력값을 확인해 주세요.", fields };
+}
+
+/** An unknown region (FK) or a CHECK violation is bad input, not a server fault. */
+function writeFailure(error: { code?: string }): WorkFormState {
+  if (error.code === "23503") {
+    return { ok: false, message: "입력값을 확인해 주세요.", fields: { region_code: "지역을 다시 선택해 주세요." } };
+  }
+  if (error.code === "23514") return fail("입력값을 확인해 주세요.");
+  return fail("실적을 저장하지 못했습니다.");
+}
+
 /**
  * Admin mutations. Each action re-checks the session and runs as the signed-in
  * user, so RLS decides what changes; checks here only turn refusals (errors or
@@ -24,20 +42,13 @@ const refresh = () => revalidatePath("/admin/works", "layout");
 export async function createWork(_prev: WorkFormState, formData: FormData): Promise<WorkFormState> {
   const { supabase } = await requireAdmin();
   const parsed = parseWorkForm(formData);
-  if (!parsed.success) {
-    const fields: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? "");
-      if (key && !fields[key]) fields[key] = issue.message;
-    }
-    return { ok: false, message: "입력값을 확인해 주세요.", fields };
-  }
+  if (!parsed.success) return invalid(parsed.error.issues);
   const { data, error } = await supabase.from("works").insert(parsed.data).select("id, is_demo").single();
   if (error || !data) {
     if (error?.code === "42501") {
       return fail("데모 실적은 5개까지 만들 수 있습니다. 매일 03:00에 초기화됩니다.");
     }
-    return fail("실적을 저장하지 못했습니다.");
+    return writeFailure(error ?? {});
   }
   if (!data.is_demo) updateTag(TAGS.works);
   refresh();
@@ -47,16 +58,9 @@ export async function createWork(_prev: WorkFormState, formData: FormData): Prom
 export async function updateWork(id: number, _prev: WorkFormState, formData: FormData): Promise<WorkFormState> {
   const { supabase, profile } = await requireAdmin();
   const parsed = parseWorkForm(formData);
-  if (!parsed.success) {
-    const fields: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? "");
-      if (key && !fields[key]) fields[key] = issue.message;
-    }
-    return { ok: false, message: "입력값을 확인해 주세요.", fields };
-  }
+  if (!parsed.success) return invalid(parsed.error.issues);
   const { data, error } = await supabase.from("works").update(parsed.data).eq("id", id).select("id, is_demo");
-  if (error) return fail("실적을 저장하지 못했습니다.");
+  if (error) return writeFailure(error);
   if (!data?.length) {
     if (profile.role === "demo") {
       return fail("데모 계정은 직접 만든 실적만 수정할 수 있습니다 (DB 권한으로 차단됨)");

@@ -1,9 +1,9 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
-import { fetchCategories, fetchFaqs, fetchSiteStats, fetchWorks, type Fetched } from "./queries";
+import { fetchCategories, fetchFaqs, fetchRegions, fetchSiteStats, fetchWorks, type Fetched } from "./queries";
 import { TAGS } from "./types";
 
-export type { Category, Faq, SiteStat, Work } from "./types";
+export type { Category, ClientType, Faq, Region, SiteStat, Work, WorkStatus } from "./types";
 export { TAGS } from "./types";
 
 /**
@@ -39,4 +39,10 @@ export async function getSiteStats() {
   "use cache";
   cacheTag(TAGS.siteStats);
   return keep(await fetchSiteStats(createPublicClient()));
+}
+
+export async function getRegions() {
+  "use cache";
+  cacheTag(TAGS.regions);
+  return keep(await fetchRegions(createPublicClient()));
 }

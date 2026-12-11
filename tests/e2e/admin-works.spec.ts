@@ -88,3 +88,36 @@ test("demo cannot edit a seed work", async ({ page }) => {
   await page.getByRole("button", { name: "저장" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "데모 계정은 직접 만든 실적만 수정할 수 있습니다 (DB 권한으로 차단됨)" })).toBeVisible();
 });
+
+test("owner saves region, status, summary and featured, and the edit page keeps them", async ({ page }) => {
+  await loginAsOwner(page);
+  await page.goto("/admin/works/new");
+  await page.getByLabel("제목").fill(`${PREFIX}details-${Date.now()}`);
+  const region = page.locator("select[name=region_code]");
+  const regionValue = await region.locator("optgroup option").first().getAttribute("value");
+  await region.selectOption(regionValue!);
+  await page.getByLabel("진행중").check();
+  await expect(page.getByLabel("준공일")).toBeDisabled();
+  await page.getByLabel("착공일").fill("2026-03-01");
+  await page.getByLabel("현장 규모").fill("연면적 1,200㎡");
+  await page.getByLabel("발주처").selectOption("company");
+  await page.getByLabel("소개").fill("테스트 소개 문구");
+  await page.getByLabel("대표 실적").check();
+  await page.getByRole("button", { name: "저장" }).click();
+  await expect(page).toHaveURL(/\/admin\/works\/\d+$/);
+  const id = Number(new URL(page.url()).pathname.split("/").pop());
+  // The previous (new-work) route can stay mounted but hidden after the redirect.
+  const form = page.locator("form.admin-work-form:visible");
+  try {
+    await expect(form.locator("select[name=region_code]")).toHaveValue(regionValue!);
+    await expect(form.getByLabel("진행중")).toBeChecked();
+    await expect(form.getByLabel("준공일")).toBeDisabled();
+    await expect(form.getByLabel("착공일")).toHaveValue("2026-03-01");
+    await expect(form.getByLabel("현장 규모")).toHaveValue("연면적 1,200㎡");
+    await expect(form.getByLabel("발주처")).toHaveValue("company");
+    await expect(form.getByLabel("소개")).toHaveValue("테스트 소개 문구");
+    await expect(form.getByLabel("대표 실적")).toBeChecked();
+  } finally {
+    await deleteWorkFromDetail(page, id);
+  }
+});

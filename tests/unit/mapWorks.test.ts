@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapWorks } from "@/lib/seed/mapWorks";
+import type { WorkDetail } from "@/lib/seed/workDetails";
 
 const CATS = ["steel", "residence", "commercial", "civil", "floor"];
 
@@ -50,5 +51,56 @@ describe("mapWorks", () => {
 
   it("rejects an unknown category, naming the work", () => {
     expect(() => mapWorks([{ id: 42, cat: "xyz" }], CATS)).toThrow(/42/);
+  });
+
+  describe("details", () => {
+    const detail: WorkDetail = {
+      legacy_id: 2,
+      title: "수원시 단독주택 기초 공사",
+      region_code: "gg-suwon",
+      status: "in_progress",
+      started_on: "2026-03-02",
+      completed_on: null,
+      scale: "연면적 180㎡",
+      client_type: "individual",
+      summary: "단독주택 기초 콘크리트 공사입니다.",
+      is_featured: true,
+    };
+    const entries = [
+      { id: 1, cat: "steel" },
+      { id: 2, cat: "civil" },
+    ];
+
+    it("merges details into the matching row", () => {
+      const { rows } = mapWorks(entries, CATS, [detail]);
+      expect(rows[1]).toEqual({
+        ...detail,
+        category_slug: "civil",
+        sort_order: 1,
+        cover_path: null,
+        is_published: true,
+        is_seed: true,
+      });
+    });
+
+    it("rows without details are completed with every other detail null", () => {
+      const { rows } = mapWorks(entries, CATS, [detail]);
+      expect(rows[0]).toMatchObject({
+        status: "completed",
+        title: null,
+        region_code: null,
+        started_on: null,
+        completed_on: null,
+        scale: null,
+        client_type: null,
+        summary: null,
+        is_featured: false,
+      });
+      expect(mapWorks(entries, CATS).rows.every((r) => r.status === "completed" && r.title === null)).toBe(true);
+    });
+
+    it("rejects details for a legacy_id that is not in the seed list", () => {
+      expect(() => mapWorks(entries, CATS, [{ ...detail, legacy_id: 777 }])).toThrow(/777/);
+    });
   });
 });

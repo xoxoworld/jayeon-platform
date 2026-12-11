@@ -6,6 +6,8 @@
 // Lighthouse is deliberately not a project dependency: install it anywhere
 // (`npm i lighthouse@12` in a scratch folder) and point LIGHTHOUSE_DIR at it.
 //
+// LH_WORK_ID=<id> overrides the featured work page (skips the home page lookup).
+//
 // Protected Vercel previews: set LH_SETUP_URL to a share link (`?_vercel_share=...`).
 // It is opened once before measuring so the browser holds the auth cookie;
 // Lighthouse's storage reset keeps cookies.
@@ -13,7 +15,8 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const PAGES = ["/", "/portfolio", "/contact", "/contact/faq", "/company", "/business"];
+// A work's id differs per database, so ":featured" becomes the first /portfolio/<id> link on the home page.
+const PAGES = ["/", "/portfolio", "/portfolio/:featured", "/contact", "/contact/faq", "/company", "/business"];
 const FORMS = ["mobile", "desktop"];
 
 const args = process.argv.slice(2);
@@ -25,6 +28,40 @@ if (!base || !lhDir || !Number.isInteger(runs) || runs < 1) {
   console.error("usage: LIGHTHOUSE_DIR=... [CHROME_PATH=...] node scripts/lighthouse.mjs <baseUrl> [--runs 3]");
   process.exit(1);
 }
+
+// The work id: LH_WORK_ID, else the first /portfolio/<id> link on the home page (a featured work).
+async function featuredId() {
+  const given = process.env.LH_WORK_ID;
+  if (given !== undefined) {
+    if (!/^\d+$/.test(given)) {
+      console.error(`LH_WORK_ID must be a numeric work id, got "${given}"`);
+      process.exit(1);
+    }
+    return given;
+  }
+  const hint = "set LH_WORK_ID=<id> to skip this lookup (protected preview: also LH_SETUP_URL)";
+  let res;
+  let html;
+  try {
+    res = await fetch(`${base}/`);
+    if (res.ok && new URL(res.url).host === new URL(base).host) html = await res.text();
+  } catch (e) {
+    console.error(`cannot fetch ${base}/ to find a featured work: ${e.message}; ${hint}`);
+    process.exit(1);
+  }
+  if (html === undefined) {
+    console.error(`${base}/ answered ${res.status} at ${res.url} (a protected preview?); ${hint}`);
+    process.exit(1);
+  }
+  const id = html.match(/href="\/portfolio\/(\d+)"/)?.[1];
+  if (!id) {
+    console.error(`no /portfolio/<id> link on the home page: seed works and mark some featured; ${hint}`);
+    process.exit(1);
+  }
+  return id;
+}
+const featured = await featuredId();
+const pages = PAGES.map((p) => p.replace(":featured", () => featured));
 
 const require = createRequire(join(lhDir, "package.json"));
 const resolve = (name) => pathToFileURL(require.resolve(name)).href;
@@ -47,7 +84,7 @@ if (process.env.LH_SETUP_URL) {
 }
 const rows = [];
 try {
-  for (const path of PAGES) {
+  for (const path of pages) {
     for (const form of FORMS) {
       const samples = [];
       for (let i = 0; i < runs; i++) {

@@ -1,5 +1,9 @@
 export type Category = { slug: string; label: string };
 
+export type WorkStatus = "in_progress" | "completed";
+export type ClientType = "individual" | "company" | "public";
+export type Region = { code: string; sido: string; name: string; lat: number; lng: number };
+
 export type Work = {
   id: number;
   category: string;
@@ -7,6 +11,14 @@ export type Work = {
   title: string | null;
   coverUrl: string;
   images: { url: string; thumbUrl: string }[];
+  region: Region | null;
+  status: WorkStatus;
+  startedOn: string | null;
+  completedOn: string | null;
+  scale: string | null;
+  clientType: ClientType | null;
+  summary: string | null;
+  isFeatured: boolean;
 };
 
 export type Faq = { id: number; question: string; answer: string };
@@ -19,4 +31,5 @@ export const TAGS = {
   categories: "categories",
   faqs: "faqs",
   siteStats: "site-stats",
+  regions: "regions",
 } as const;

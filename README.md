@@ -6,7 +6,7 @@
 
 - **데모**: https://jayeon-platform.vercel.app
 - **원본 사이트(정적)**: [xoxoworld/JAYEON-CONSTRUCTION](https://github.com/xoxoworld/JAYEON-CONSTRUCTION) — Vite 멀티 페이지 · SCSS · Vanilla JS · GSAP / Swiper / Lenis
-- **현재 단계**: 4단계 완료 — 관리자 FAQ · 사이트 설정 관리(메인 숫자 · FAQ를 고치면 공개 페이지에 바로 반영). 앞서 3단계: 시공실적 CMS(사진 업로드 · 썸네일 처리), 2단계: 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
+- **현재 단계**: 5단계 완료 — 시공실적 상세 페이지 · 검색 · 연도/상태 필터 · 시·군·구 지도 · 메인 대표 실적. 앞서 4단계: 관리자 FAQ · 사이트 설정 관리(메인 숫자 · FAQ를 고치면 공개 페이지에 바로 반영), 3단계: 시공실적 CMS(사진 업로드 · 썸네일 처리), 2단계: 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
 - **방문 예약**: https://jayeon-platform.vercel.app/contact/visit — 직접 만들어 배포한 [visit-booking-api](https://github.com/xoxoworld/visit-booking-api)(Express · PostgreSQL, Render + Neon)를 브라우저에서 호출
 - **관리자 데모**: https://jayeon-platform.vercel.app/admin — 로그인 화면에 데모 계정이 채워져 있습니다 (`demo@jayeon-platform.example` / `demo-jayeon-2026`)
 
@@ -153,6 +153,19 @@ flowchart LR
 - **데모 사본은 다시 만듭니다.** 밤 초기화(03:00 KST)와 시드가 `rebuild_demo_content()`로 실제 값을 복사해 데모 사본을 새로 만듭니다.
 - **두 행을 바꾸는 동작은 DB 함수 하나로 처리합니다.** `move_faq`(순서 맞바꾸기)와 `save_site_stats`(숫자 4개 일괄 저장)는 security invoker라서 호출자의 RLS가 그대로 적용되고, 중간에 실패하면 전부 되돌아갑니다.
 
+## 5단계: 시공실적 상세 · 검색 · 지도
+
+공개 `/portfolio`를 "사진 목록"에서 찾아볼 수 있는 실적 페이지로 키웠습니다.
+
+- **상세 페이지** `/portfolio/[id]`: 공사 정보 표(분야 · 지역 · 기간 · 규모 · 건축주 유형), 소개, 사진 갤러리와 크게 보기, 이전/다음 실적, 견적문의 링크. 공개된 실적은 미리 만들고(`generateStaticParams`) 나중에 공개한 실적은 요청 때 만들며, sitemap에도 들어갑니다.
+- **검색 · 연도/상태 필터**: 검색어, 연도, 진행중/준공 상태를 분야 탭과 함께 쓰고, 선택은 URL 쿼리에 남아 공유할 수 있습니다.
+- **시·군·구 지도** (`/portfolio?view=map`): 주소가 아니라 `regions` 테이블(서울 · 경기 · 인천 66곳)의 시·군·구 중심 좌표에 실적을 모아 보여 줍니다. 번지 단위 위치를 받지 않는 구조라 정확한 위치가 노출될 수 없습니다.
+- **대표 실적**: 관리자가 `is_featured`로 고른 실적이 메인에 나옵니다. 관리자 실적 폼에는 지역 · 상태 · 착공/준공일 · 규모 · 건축주 유형 · 소개 · 대표 여부가 추가됐습니다.
+
+> ⚠️ **실적 제목 · 지역 · 기간 · 규모 등은 데모 데이터입니다.** 시드 93건에 그럴듯한 값을 채웠을 뿐 실제 시공 이력이 아닙니다. 발주처 이름과 상세 주소는 받지도 보여 주지도 않습니다.
+
+- **`location` 컬럼은 후속 PR에서 삭제합니다.** 이전 자유 입력 주소 컬럼은 배포 순서 때문에 이번에는 남겨 두고, 새 코드는 읽지도 쓰지도 않습니다. 운영 DB에 값이 없는 것을 확인한 뒤 별도 마이그레이션으로 지웁니다.
+
 ## 성능 · 접근성 (Lighthouse)
 
 디자인은 그대로 두고 공개 페이지의 모바일 성능 · 접근성 · SEO 기본기를 손봤습니다(#15, #16). 2026-12-10에 Lighthouse 12로 같은 조건에서 3회씩 재고 중앙값을 적었습니다. 전: 개선 전 운영 배포, 후: #16 배포(둘 다 Vercel 배포 고유 주소).
@@ -192,7 +205,9 @@ LIGHTHOUSE_DIR=<lighthouse를 설치한 폴더> CHROME_PATH=<chrome.exe> \
   node scripts/lighthouse.mjs https://jayeon-platform.vercel.app --runs 3
 ```
 
-보호된 Vercel 미리보기는 공유 링크(`?_vercel_share=...`)를 `LH_SETUP_URL`로 넘기면 측정 전에 한 번 열어 쿠키를 받습니다. 다른 호스트(로그인 페이지)로 넘어가면 스크립트가 실패합니다.
+보호된 Vercel 미리보기는 홈에서 대표 실적을 찾을 수 없으므로 `LH_WORK_ID`도 필요합니다. 공유 링크(`?_vercel_share=...`)를 `LH_SETUP_URL`로 넘기면 측정 전에 한 번 열어 쿠키를 받습니다. 다른 호스트(로그인 페이지)로 넘어가면 스크립트가 실패합니다.
+
+상세 페이지는 대표 실적 1건을 홈에서 찾아(첫 `/portfolio/<id>` 링크) 함께 잽니다. id가 DB마다 달라서이고, `LH_WORK_ID=<id>`로 직접 지정할 수도 있습니다.
 
 ## 방문 예약: 별도 API 서버 연동
 
@@ -410,6 +425,8 @@ npm run test:int
 
 4단계(FAQ · 사이트 설정)도 같은 순서입니다. `/admin/faqs` · `/admin/settings`는 새 컬럼(`is_demo`)과 DB 함수(`move_faq` · `save_site_stats`)가 있어야 하므로, (1) 머지 전에 `npx supabase db push --remote`로 4단계 마이그레이션(`20261212000001` ~ `20261212000004`)을 적용하고, (2) 그다음 main에 머지하고, (3) 데모 사본을 만들도록 초기화 워크플로(`reset.yml`)를 한 번 실행합니다.
 
+5단계(시공실적 상세 · 지도)도 같은 원칙입니다. 새 컬럼과 `regions` 테이블이 있어야 하므로 (1) 머지 전에 `npx supabase db push --remote`로 마이그레이션 `20261213000001` ~ `20261213000003`(컬럼 · `regions` · 시드 상세 정보)을 적용하고(`location`은 아직 남아 있어 배포된 기존 관리자 코드가 계속 동작), (2) main에 머지하고, (3) 초기화 워크플로(`reset.yml`)를 실행하고(데모 데이터만 초기화합니다. 시드 실적 93건의 상세 정보는 마이그레이션 `20261213000003`으로 이미 들어가며, **운영에 `npm run seed`를 돌리지 마세요**. 위 경고처럼 관리자가 고친 내용이 덮어써집니다), (4) 운영에서 상세 · 필터 · 지도를 확인하고 데모 계정으로 새 필드를 저장해 공개 사이트에 나오지 않는지 봅니다. `db push` 직후에는 SQL로 `select count(*) from works where is_seed and region_code is null;`이 0인지, 대표(`is_featured`) 실적이 6건인지 확인합니다.
+
 ## 트러블슈팅
 
 실제로 겪은 것만 적었습니다.
@@ -464,6 +481,7 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - [x] **관리자 예약 관리** — 예약 목록 · 취소, 예약 시간 추가 · 삭제, Supabase 토큰을 API가 JWKS로 직접 검증하는 서비스 간 인증
 - [x] **3단계** — 시공실적 CMS + 이미지 업로드 · 썸네일 처리, `updateTag`로 공개 페이지 즉시 갱신, 데모 실적은 비공개 버킷에 격리
 - [x] **4단계** — FAQ · 사이트 설정 관리, `updateTag`로 공개 페이지 즉시 갱신, 데모는 실제 값의 복사본에서만 수정, 테스트 보강
+- [x] **5단계** — 시공실적 상세 페이지 · 검색 · 연도/상태 필터 · 시·군·구 지도(`regions`) · 메인 대표 실적, 시드는 id를 유지한 채 데모 상세 정보로 재시드
 - [x] **사이트 품질** — 모바일 Lighthouse 서브 페이지 성능 60~79 → 94~97 · 메인 74 → 74~94(측정 주소에 따라 다름), 접근성 100, robots · sitemap · OG 이미지
 
 ## 문서
@@ -472,6 +490,7 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - 1단계 계획: [`docs/superpowers/plans/2026-12-07-stage1-public-site.md`](docs/superpowers/plans/2026-12-07-stage1-public-site.md)
 - 2단계 설계: [`docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md`](docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md) · 계획: [`docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md`](docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md)
 - 3단계 설계: [`docs/superpowers/specs/2026-12-09-stage3-works-cms-design.md`](docs/superpowers/specs/2026-12-09-stage3-works-cms-design.md) · 계획: [`docs/superpowers/plans/2026-12-09-stage3-works-cms.md`](docs/superpowers/plans/2026-12-09-stage3-works-cms.md)
+- 5단계 설계: [`docs/superpowers/specs/2026-12-11-portfolio-upgrade-design.md`](docs/superpowers/specs/2026-12-11-portfolio-upgrade-design.md) · 계획: [`docs/superpowers/plans/2026-12-11-portfolio-upgrade.md`](docs/superpowers/plans/2026-12-11-portfolio-upgrade.md)
 - 4단계 설계: [`docs/superpowers/specs/2026-12-10-stage4-faq-settings-design.md`](docs/superpowers/specs/2026-12-10-stage4-faq-settings-design.md) · 계획: [`docs/superpowers/plans/2026-12-10-stage4-faq-settings.md`](docs/superpowers/plans/2026-12-10-stage4-faq-settings.md)
 - 사이트 품질 설계: [`docs/superpowers/specs/2026-12-10-site-quality-design.md`](docs/superpowers/specs/2026-12-10-site-quality-design.md) · 계획: [`docs/superpowers/plans/2026-12-10-site-quality.md`](docs/superpowers/plans/2026-12-10-site-quality.md)
 - 방문 예약 설계: [`docs/superpowers/specs/2026-12-08-visit-booking-design.md`](docs/superpowers/specs/2026-12-08-visit-booking-design.md) · 계획: [`docs/superpowers/plans/2026-12-08-visit-booking.md`](docs/superpowers/plans/2026-12-08-visit-booking.md)

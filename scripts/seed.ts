@@ -1,17 +1,23 @@
 /**
  * Seeds demo content from supabase/seed/*.json and uploads portfolio images
  * from public/images/portfolio to the `portfolio` bucket. Idempotent: rows with
- * is_seed=true are replaced in one transaction (reseed_public_content), leftover
+ * is_seed=true are upserted by legacy_id in one transaction (reseed_public_content,
+ * ids are kept), work details come from work-details.json, leftover
  * test fixtures are removed; categories and site_stats are upserted; images
  * that already exist in storage are skipped. Stage 2: also ensures the owner and
  * demo admin accounts and resets the seed inquiries (scripts/reset.ts).
  *
- * Usage: npm run seed   (needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY + OWNER_* + DEMO_*)
+ * Note: reseed deletes the work_images rows of seed works, so admin-uploaded photos of seed
+ * works lose their rows (files under works/<id>/ are not removed). Local/dev only: reseeding
+ * production is forbidden (it also overwrites admin edits).
+ *
+ * Usage: npm run seed  (needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY + OWNER_* + DEMO_*)
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { mapWorks, type LegacyWork } from "../lib/seed/mapWorks";
+import { parseWorkDetails, type WorkDetail } from "../lib/seed/workDetails";
 import { cleanupFixtures } from "../lib/seed/fixtures";
 import { cleanupStorage, resetDemo } from "./reset";
 
@@ -26,15 +32,27 @@ function check<T>(result: { data: T; error: { message: string } | null }, what: 
   return result.data;
 }
 
-export async function seedDatabase(client: SupabaseClient, input: { works?: LegacyWork[] } = {}) {
+/**
+ * `input.works` replaces works.json (tests); its details default to none, since
+ * work-details.json refers to the real seed list.
+ */
+export async function seedDatabase(
+  client: SupabaseClient,
+  input: { works?: LegacyWork[]; details?: WorkDetail[] } = {},
+) {
   const categories = readJson<{ slug: string; label: string; sort_order: number }[]>("categories.json");
   check(await client.from("categories").upsert(categories), "upsert categories");
 
   check(await client.from("site_stats").upsert(readJson<Record<string, unknown>[]>("stats.json"), { onConflict: "key,is_demo" }), "upsert site_stats");
 
-  const { rows, images } = mapWorks(input.works ?? readJson<LegacyWork[]>("works.json"), categories.map((c) => c.slug));
+  const details = input.details ?? (input.works ? [] : parseWorkDetails(readJson<unknown>("work-details.json")));
+  const { rows, images } = mapWorks(
+    input.works ?? readJson<LegacyWork[]>("works.json"),
+    categories.map((c) => c.slug),
+    details,
+  );
   const faqs = readJson<{ question: string; answer: string }[]>("faqs.json");
-  // One transaction (see migration 20261208000001): a failure rolls back, the site never sees zero works.
+  // One transaction (see migration 20261213000002): a failure rolls back, the site never sees zero works.
   check(
     await client.rpc("reseed_public_content", { p_works: rows, p_images: images, p_faqs: faqs }),
     "reseed works, images and faqs",
