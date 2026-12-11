@@ -104,3 +104,16 @@ test("new home and company text meets WCAG AA contrast", async ({ page }) => {
   await page.goto("/company");
   expect(await contrast(page, ".certs dd")).toBeGreaterThanOrEqual(4.5);
 });
+
+test("the partner marquee stops with its pause button", async ({ page }) => {
+  await page.goto("/");
+  const track = page.locator(".partner-strip__track");
+  // The track itself moves (never "stable"), so scroll to its section instead.
+  await page.locator(".partner-strip").scrollIntoViewIfNeeded();
+  await expect(track).toHaveCSS("animation-play-state", "running");
+  await page.getByRole("button", { name: "협력사 목록 흐름 멈춤" }).click();
+  // Move the pointer and focus away: the button alone must keep it paused (not just :hover / :focus-within).
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect(track).toHaveCSS("animation-play-state", "paused");
+});
