@@ -12,7 +12,7 @@ type U = { id: string; client: SupabaseClient };
 let owner: U, demo: U;
 let seedWorkId: number;
 
-const workBase = { category_slug: "steel", location: "서울", is_published: true };
+const workBase = { category_slug: "steel", is_published: true };
 
 function insertWork(client: SupabaseClient, suffix: string, extra: Record<string, unknown> = {}) {
   return client
@@ -147,5 +147,12 @@ describe("anon visibility of works", () => {
     }
     const ok = await anon.from("works").select("id").eq("id", publicId);
     expect(ok.data).toEqual([{ id: publicId }]);
+  });
+});
+
+describe("works.location removal", () => {
+  it("the legacy location column no longer exists", async () => {
+    const res = await admin.from("works").select("location").limit(1);
+    expect(res.error?.code).toBe("42703");
   });
 });
