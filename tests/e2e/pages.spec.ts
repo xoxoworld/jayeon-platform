@@ -59,3 +59,13 @@ test("main featured works link to the work detail page", async ({ page }) => {
   await expect(page).toHaveURL(/\/portfolio\/\d+$/);
   await expect(page.locator("h1.work-detail__tit")).toBeVisible();
 });
+
+test("main leads to visit booking and marks demo sections", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".quick-cta a[href='/contact/visit']")).toBeVisible();
+  await expect(page.locator("section[data-demo] .demo-badge")).toHaveCount(4);
+  const faq = page.locator(".faq-preview details").first();
+  await faq.scrollIntoViewIfNeeded();
+  await faq.locator("summary").click();
+  await expect(faq).toHaveAttribute("open", "");
+});

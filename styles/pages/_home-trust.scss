@@ -1,0 +1,485 @@
+@use '../abstracts' as *;
+
+// ==============================
+// Stage 6: trust sections and booking paths on the home page
+// ==============================
+
+// "데모 데이터" badge next to section titles (made-up content)
+.demo-badge {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  vertical-align: middle;
+  color: #8a5a00;
+  background: #fff6e0;
+
+  .sec-tit--white & { color: #ffd98a; background: rgba(255, 217, 138, 0.12); }
+
+  @include mo { margin-left: 6px; padding: 3px 8px; font-size: 11px; }
+}
+
+// ------------------------------
+// Quick CTA under the hero
+// ------------------------------
+.quick-cta {
+  position: relative;
+  z-index: 2;
+  margin-top: -70px;
+
+  &__inner {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    padding-top: 34px;
+    padding-bottom: 34px;
+    background: $c-white;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
+  }
+
+  &__lead {
+    flex: 1;
+    font-size: 17px;
+    line-height: 1.6;
+    color: $c-gray;
+    word-break: keep-all;
+
+    strong { display: block; font-size: 22px; color: $c-black; }
+  }
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(3, 220px);
+    gap: 12px;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    padding: 20px 24px;
+    border: 1px solid $c-line;
+    transition: border-color 0.3s, background 0.3s, color 0.3s;
+
+    &:hover, &:focus-visible { border-color: $c-primary; background: $c-primary; color: $c-white; }
+    &:hover .quick-cta__desc, &:focus-visible .quick-cta__desc { color: rgba(255, 255, 255, 0.8); }
+
+    &--tel { background: $c-bg; }
+  }
+
+  &__label { font-size: 18px; font-weight: 700; }
+  &__desc { font-size: 14px; color: $c-gray; transition: color 0.3s; }
+
+  @include pc {
+    &__inner { flex-direction: column; align-items: stretch; gap: 24px; }
+    &__list { grid-template-columns: repeat(3, 1fr); }
+  }
+  @include mo {
+    margin-top: -40px;
+    &__inner { padding-top: 24px; padding-bottom: 24px; }
+    &__lead { font-size: 14px; strong { font-size: 18px; } }
+    &__list { grid-template-columns: 1fr; gap: 8px; }
+    &__item { padding: 14px 18px; flex-direction: row; justify-content: space-between; align-items: center; }
+    &__label { font-size: 16px; }
+    &__desc { font-size: 13px; }
+  }
+}
+
+// ------------------------------
+// Licence / certification strip
+// ------------------------------
+.cert-strip {
+  padding: 60px 0 20px;
+
+  &__inner { display: flex; align-items: center; gap: 40px; }
+
+  &__tit { flex-shrink: 0; font-size: 18px; font-weight: 700; color: $c-black; }
+
+  &__list {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border-left: 3px solid $c-point;
+    background: $c-bg;
+
+    strong { font-size: 15px; color: $c-black; word-break: keep-all; }
+    span { font-family: $ff-en; font-size: 12px; color: $c-gray; }
+  }
+
+  @include pc {
+    &__inner { flex-direction: column; align-items: flex-start; gap: 16px; }
+    &__list { width: 100%; grid-template-columns: repeat(3, 1fr); }
+  }
+  @include mo {
+    padding: 40px 0 0;
+    &__list { grid-template-columns: repeat(2, 1fr); }
+    &__item strong { font-size: 13px; }
+  }
+}
+
+// ------------------------------
+// Service area summary (inside .main-work)
+// ------------------------------
+.region-summary {
+  display: grid;
+  grid-template-columns: 1.2fr 2fr auto;
+  align-items: center;
+  gap: 40px;
+  margin-top: 80px;
+  padding: 40px 48px;
+  background: $c-bg;
+
+  &__en { font-family: $ff-en; font-size: 13px; font-weight: 600; letter-spacing: 0.15em; color: $c-primary; }
+
+  &__tit {
+    display: block;
+    margin-top: 8px;
+    font-size: 22px;
+    line-height: 1.45;
+    color: $c-black;
+    word-break: keep-all;
+
+    em { font-style: normal; color: $c-primary; }
+  }
+
+  &__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    li {
+      display: flex;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: $c-white;
+      font-size: 14px;
+      color: $c-text;
+    }
+    b { color: $c-primary; }
+  }
+
+  @include tab { grid-template-columns: 1fr; gap: 20px; padding: 32px; .btn { justify-self: start; } }
+  @include mo { margin-top: 50px; padding: 24px 20px; &__tit { font-size: 18px; } &__list li { font-size: 13px; } }
+}
+
+// ------------------------------
+// Why choose us
+// ------------------------------
+.strengths {
+  padding: 150px 0;
+  background: $c-primary-dk;
+
+  .sec-tit__en { color: $c-point; }
+  .sec-tit__ko { color: $c-white; }
+
+  &__list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+
+  &__item {
+    padding: 44px 32px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: $c-white;
+    transition: background 0.3s;
+
+    &:hover { background: rgba(255, 255, 255, 0.06); }
+
+    strong { display: block; margin-top: 28px; font-size: 22px; }
+    p { margin-top: 12px; font-size: 16px; line-height: 1.7; color: rgba(255, 255, 255, 0.72); word-break: keep-all; }
+  }
+
+  &__icon {
+    width: 44px;
+    height: 44px;
+    fill: none;
+    stroke: $c-point;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @include tab { padding: 100px 0; &__list { grid-template-columns: repeat(2, 1fr); } }
+  @include mo {
+    padding: 70px 0;
+    &__list { grid-template-columns: 1fr; gap: 10px; }
+    &__item { padding: 24px 20px; strong { margin-top: 14px; font-size: 18px; } p { font-size: 14px; } }
+    &__icon { width: 34px; height: 34px; }
+  }
+}
+
+// Process: six steps, quick links on step 1 (extends .main-process in _main.scss)
+.main-process {
+  &__list { grid-template-columns: repeat(3, 1fr); }
+
+  &__links {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+
+    a {
+      padding: 8px 14px;
+      border: 1px solid $c-primary;
+      font-size: 14px;
+      font-weight: 600;
+      color: $c-primary;
+      transition: background 0.3s, color 0.3s;
+
+      &:hover, &:focus-visible { background: $c-primary; color: $c-white; }
+    }
+  }
+
+  @include tab { &__list { grid-template-columns: repeat(2, 1fr); } }
+  @include mo { &__list { grid-template-columns: 1fr; } }
+}
+
+// ------------------------------
+// Testimonials
+// ------------------------------
+.testimonials {
+  padding: 150px 0;
+
+  &__list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+
+  &__item > a, &__item > article {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 70px 30px 32px;
+    border: 1px solid $c-line;
+    transition: border-color 0.3s, box-shadow 0.3s;
+
+    &::before {
+      content: '\201C';
+      position: absolute;
+      top: 14px;
+      left: 26px;
+      font-family: Georgia, serif;
+      font-size: 72px;
+      line-height: 1;
+      color: $c-point;
+    }
+  }
+
+  &__item > a:hover, &__item > a:focus-visible { border-color: $c-primary; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.06); }
+
+  &__quote { flex: 1; font-size: 16px; line-height: 1.8; color: $c-text; word-break: keep-all; }
+  &__who { margin-top: 24px; font-size: 14px; font-weight: 600; color: $c-black; }
+  &__more { margin-top: 8px; font-size: 13px; color: $c-primary; text-decoration: underline; text-underline-offset: 3px; }
+
+  @include pc { &__list { grid-template-columns: repeat(2, 1fr); } }
+  @include tab { padding: 100px 0; }
+  @include mo {
+    padding: 70px 0;
+    &__list { grid-template-columns: 1fr; gap: 12px; }
+    &__item > a, &__item > article { padding: 56px 22px 24px; }
+    &__quote { font-size: 15px; }
+  }
+}
+
+// ------------------------------
+// History preview
+// ------------------------------
+.history-preview {
+  padding: 140px 0;
+  background: $c-black;
+
+  &__inner { display: grid; grid-template-columns: 1fr 1.4fr; gap: 80px; }
+
+  &__head .sec-tit { margin-bottom: 40px; }
+
+  &__list {
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+
+    li {
+      position: relative;
+      display: flex;
+      gap: 32px;
+      padding: 0 0 34px 36px;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 8px;
+        left: -5px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: $c-point;
+      }
+      &:last-child { padding-bottom: 0; }
+    }
+
+    p { font-size: 17px; line-height: 1.6; color: rgba(255, 255, 255, 0.85); word-break: keep-all; }
+  }
+
+  &__date { flex-shrink: 0; width: 80px; font-family: $ff-en; font-size: 17px; font-weight: 700; color: $c-white; }
+
+  @include tab { padding: 100px 0; &__inner { grid-template-columns: 1fr; gap: 40px; } }
+  @include mo {
+    padding: 70px 0;
+    &__list li { flex-direction: column; gap: 4px; padding: 0 0 24px 24px; }
+    &__list p, &__date { font-size: 15px; }
+  }
+}
+
+// ------------------------------
+// Partner strip (made-up names, CSS marquee)
+// ------------------------------
+.partner-strip {
+  padding: 90px 0;
+  overflow: hidden;
+  border-bottom: 1px solid $c-line;
+
+  &__tit { margin-bottom: 36px; font-size: 18px; font-weight: 700; text-align: center; color: $c-black; }
+
+  &__track { display: flex; width: max-content; animation: partner-flow 40s linear infinite; }
+  &:hover &__track { animation-play-state: paused; }
+
+  &__list {
+    display: flex;
+    gap: 16px;
+    padding-right: 16px;
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 200px;
+      height: 76px;
+      padding: 0 28px;
+      border: 1px solid $c-line;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: $c-gray-lt;
+      white-space: nowrap;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__track { width: auto; justify-content: center; flex-wrap: wrap; animation: none; }
+    &__list { flex-wrap: wrap; justify-content: center; padding: 0 20px; }
+    &__list[aria-hidden] { display: none; }
+  }
+
+  @include mo {
+    padding: 56px 0;
+    &__list li { min-width: 140px; height: 56px; font-size: 16px; }
+  }
+}
+
+@keyframes partner-flow {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+// ------------------------------
+// FAQ preview
+// ------------------------------
+.faq-preview {
+  padding: 150px 0;
+  background: $c-bg;
+
+  &__inner { display: grid; grid-template-columns: 1fr 2fr; gap: 80px; }
+
+  &__item {
+    border-bottom: 1px solid $c-line;
+    background: $c-white;
+
+    & + & { margin-top: 10px; }
+
+    summary {
+      position: relative;
+      padding: 26px 64px 26px 30px;
+      font-size: 18px;
+      font-weight: 600;
+      color: $c-black;
+      cursor: pointer;
+      list-style: none;
+
+      &::-webkit-details-marker { display: none; }
+      &::before { content: 'Q'; margin-right: 14px; font-family: $ff-en; font-weight: 800; color: $c-primary; }
+      &::after {
+        content: '+';
+        position: absolute;
+        top: 50%;
+        right: 30px;
+        font-size: 26px;
+        font-weight: 300;
+        transform: translateY(-50%);
+      }
+    }
+
+    &[open] summary::after { content: '−'; }
+
+    p { padding: 0 30px 28px 58px; font-size: 16px; line-height: 1.8; color: $c-gray; white-space: pre-line; word-break: keep-all; }
+  }
+
+  @include tab { padding: 100px 0; &__inner { grid-template-columns: 1fr; gap: 30px; } }
+  @include mo {
+    padding: 70px 0;
+    &__head .sec-tit { margin-bottom: 24px; }
+    &__item summary { padding: 18px 48px 18px 18px; font-size: 15px; &::after { right: 18px; } }
+    &__item p { padding: 0 18px 20px 18px; font-size: 14px; }
+  }
+}
+
+// ------------------------------
+// Closing CTA: two paths (inside .main-contact)
+// ------------------------------
+.contact-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 420px));
+  justify-content: center;
+  gap: 20px;
+  margin-top: 48px;
+  text-align: left;
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 36px 34px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.06);
+    transition: background 0.3s, border-color 0.3s;
+
+    &:hover, &:focus-visible { border-color: $c-point; background: rgba(255, 255, 255, 0.12); }
+
+    strong { margin-top: 10px; font-size: 26px; }
+    p { flex: 1; margin-top: 12px; font-size: 15px; line-height: 1.7; color: rgba(255, 255, 255, 0.75); word-break: keep-all; }
+  }
+
+  &__en { font-family: $ff-en; font-size: 12px; font-weight: 600; letter-spacing: 0.15em; color: $c-point; }
+
+  &__go {
+    margin-top: 24px;
+    font-weight: 700;
+
+    &::after { content: ' →'; }
+  }
+
+  & + .main-contact__tel { align-items: center; margin-top: 48px; }
+
+  @include mo {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 30px;
+    &__card { padding: 24px 22px; strong { font-size: 20px; } p { font-size: 14px; } }
+    & + .main-contact__tel { margin-top: 32px; }
+  }
+}
