@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { WorkTable } from "@/components/admin/WorkTable";
 import type { AdminWork } from "@/lib/admin/works";
+
+afterEach(cleanup);
 
 const work = { id: 5, title: null, categoryLabel: "철골", isDemo: false, isPublished: true, sortOrder: 1, thumbUrl: null, status: "completed", regionName: null, isFeatured: false } as unknown as AdminWork;
 
