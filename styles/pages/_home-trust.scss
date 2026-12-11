@@ -26,27 +26,26 @@
 
 // ------------------------------
 // Quick CTA under the hero
+// A full-width band that starts where the hero ends (it used to overlap the hero by 70px,
+// so the first screen showed a cut-off card edge and covered the SCROLL cue).
 // ------------------------------
 .quick-cta {
-  position: relative;
-  z-index: 2;
-  margin-top: -70px;
+  background: $c-bg;
+  border-bottom: 1px solid $c-line;
 
   &__inner {
     display: flex;
     align-items: center;
     gap: 40px;
-    padding-top: 34px;
-    padding-bottom: 34px;
-    background: $c-white;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
+    padding-top: 40px;
+    padding-bottom: 40px;
   }
 
   &__lead {
     flex: 1;
     font-size: 17px;
     line-height: 1.6;
-    color: $c-gray;
+    color: $c-gray-dk;
     word-break: keep-all;
 
     strong { display: block; font-size: 22px; color: $c-black; }
@@ -65,12 +64,14 @@
     height: 100%;
     padding: 20px 24px;
     border: 1px solid $c-line;
+    background: $c-white;
     transition: border-color 0.3s, background 0.3s, color 0.3s;
 
     &:hover, &:focus-visible { border-color: $c-primary; background: $c-primary; color: $c-white; }
     &:hover .quick-cta__desc, &:focus-visible .quick-cta__desc { color: rgba(255, 255, 255, 0.8); }
 
-    &--tel { background: $c-bg; .quick-cta__desc { color: $c-gray-dk; } }
+    &--tel { .quick-cta__label { color: $c-primary; } }
+    &--tel:hover .quick-cta__label, &--tel:focus-visible .quick-cta__label { color: $c-white; }
   }
 
   &__label { font-size: 18px; font-weight: 700; }
@@ -81,8 +82,7 @@
     &__list { grid-template-columns: repeat(3, 1fr); }
   }
   @include mo {
-    margin-top: -40px;
-    &__inner { padding-top: 24px; padding-bottom: 24px; }
+    &__inner { padding-top: 28px; padding-bottom: 28px; }
     &__lead { font-size: 14px; strong { font-size: 18px; } }
     &__list { grid-template-columns: 1fr; gap: 8px; }
     &__item { padding: 14px 18px; flex-direction: row; justify-content: space-between; align-items: center; }

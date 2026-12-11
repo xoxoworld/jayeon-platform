@@ -8,6 +8,9 @@
   height: 100vh;
   height: 100svh;
   min-height: 640px;
+
+  // Tablet/mobile: end the first screen above the fixed CTA bar so the slide counter stays visible.
+  @include tab { height: calc(100svh - #{$cta-bar-h} - env(safe-area-inset-bottom)); }
   color: $c-white;
   overflow: hidden;
 

@@ -1,8 +1,6 @@
 @use '../abstracts' as *;
 
 // Mobile/tablet bottom bar: call · quote · visit booking (components/layout/CtaBar.tsx)
-$cta-bar-h: 60px;
-
 .cta-bar { display: none; }
 
 @include tab {
