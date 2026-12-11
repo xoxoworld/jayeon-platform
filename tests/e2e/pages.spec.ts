@@ -69,3 +69,11 @@ test("main leads to visit booking and marks demo sections", async ({ page }) => 
   await faq.locator("summary").click();
   await expect(faq).toHaveAttribute("open", "");
 });
+
+test("company page shows demo history and certifications", async ({ page }) => {
+  await page.goto("/company#history");
+  await expect(page.locator("#history")).toBeInViewport();
+  await expect(page.locator("#history .demo-badge")).toBeVisible();
+  await expect(page.locator("#history")).toContainText("2011");
+  await expect(page.locator(".certs li").first()).toContainText(/데모-\d{4}-\d{2}/);
+});
