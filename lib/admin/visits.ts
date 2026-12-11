@@ -1,5 +1,7 @@
 import "server-only";
 import { requireAdmin } from "@/lib/auth/admin";
+import { randomUUID } from "node:crypto";
+import { log } from "@/lib/log";
 import { fail, request, VisitApiError } from "@/lib/visit/api";
 import type { AdminNotification, NotificationSummary } from "@/lib/admin/notifications";
 
@@ -39,45 +41,51 @@ export function visitApiUrl(): string | null {
 }
 
 export function createVisitAdmin(baseUrl: string, token: string) {
-  const call = (path: string, init: RequestInit = {}) =>
-    request(
-      `${baseUrl}${path}`,
-      { ...init, headers: { ...(init.body ? { "Content-Type": "application/json" } : {}), Authorization: `Bearer ${token}` } },
-      TIMEOUT_MS,
-    );
+  /**
+   * One API call with its own X-Request-Id (visit-booking-api keeps it and logs it), so a failure seen here
+   * can be found in the Render logs. Failures are logged (4xx warn, 5xx/network error) and carry the id.
+   */
+  const call = async <T>(path: string, init: RequestInit, parse: (res: Response) => Promise<T>): Promise<T> => {
+    const requestId = `jy-${randomUUID()}`;
+    const headers = { ...(init.body ? { "Content-Type": "application/json" } : {}), Authorization: `Bearer ${token}`, "X-Request-Id": requestId };
+    const started = Date.now();
+    try {
+      const res = await request(`${baseUrl}${path}`, { ...init, headers }, TIMEOUT_MS);
+      if (!res.ok) return await fail(res);
+      return await parse(res);
+    } catch (err) {
+      if (err instanceof VisitApiError) {
+        err.requestId = requestId;
+        const fields = { requestId, method: init.method ?? "GET", path: path.split("?")[0], status: err.status, code: err.code, durationMs: Date.now() - started };
+        if (err.status >= 400 && err.status < 500) log.warn("visit api call failed", fields);
+        else log.error("visit api call failed", fields);
+      }
+      throw err;
+    }
+  };
+  const asJson = <T>(res: Response) => res.json() as Promise<T>;
 
   return {
     async listBookings(p: { status?: "confirmed" | "cancelled"; cursor?: string }): Promise<{ items: AdminBooking[]; nextCursor: string | null }> {
       const qs = new URLSearchParams();
       if (p.status) qs.set("status", p.status);
       if (p.cursor) qs.set("cursor", p.cursor);
-      const res = await call(`/admin/bookings${qs.size ? `?${qs}` : ""}`);
-      if (!res.ok) return fail(res);
-      return (await res.json()) as { items: AdminBooking[]; nextCursor: string | null };
+      return call(`/admin/bookings${qs.size ? `?${qs}` : ""}`, {}, asJson<{ items: AdminBooking[]; nextCursor: string | null }>);
     },
     async cancelBooking(id: number): Promise<AdminBooking> {
-      const res = await call(`/admin/bookings/${id}/cancel`, { method: "POST" });
-      if (!res.ok) return fail(res);
-      return (await res.json()) as AdminBooking;
+      return call(`/admin/bookings/${id}/cancel`, { method: "POST" }, asJson<AdminBooking>);
     },
     async listSlots(): Promise<AdminSlot[]> {
-      const res = await call("/admin/slots");
-      if (!res.ok) return fail(res);
-      return ((await res.json()) as { items: AdminSlot[] }).items;
+      return (await call("/admin/slots", {}, asJson<{ items: AdminSlot[] }>)).items;
     },
     async addSlots(slots: { startsAt: string; endsAt: string }[]): Promise<{ created: number }> {
-      const res = await call("/admin/slots", { method: "POST", body: JSON.stringify({ slots }) });
-      if (!res.ok) return fail(res);
-      return (await res.json()) as { created: number };
+      return call("/admin/slots", { method: "POST", body: JSON.stringify({ slots }) }, asJson<{ created: number }>);
     },
     async deleteSlot(id: number): Promise<void> {
-      const res = await call(`/admin/slots/${id}`, { method: "DELETE" });
-      if (!res.ok) return fail(res);
+      await call(`/admin/slots/${id}`, { method: "DELETE" }, async () => undefined);
     },
     async notificationSummary(): Promise<NotificationSummary> {
-      const res = await call("/admin/notifications/summary");
-      if (!res.ok) return fail(res);
-      return (await res.json()) as NotificationSummary;
+      return call("/admin/notifications/summary", {}, asJson<NotificationSummary>);
     },
   };
 }

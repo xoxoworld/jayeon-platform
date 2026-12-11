@@ -1,3 +1,4 @@
+import { log } from "@/lib/log";
 import { submitInquiry } from "@/lib/supabase/admin";
 import { apiError, INTERNAL_MESSAGE } from "@/lib/inquiries/http";
 import { clientIp, hashIp } from "@/lib/inquiries/ip";
@@ -34,7 +35,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const salt = process.env.RATE_LIMIT_SALT;
   if (!salt) {
-    console.error("RATE_LIMIT_SALT is not set");
+    log.error("RATE_LIMIT_SALT is not set");
     return apiError(500, "internal", INTERNAL_MESSAGE);
   }
 

@@ -1,3 +1,4 @@
+import { log } from "@/lib/log";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Category, ClientType, Faq, Region, SiteStat, Work, WorkStatus } from "./types";
 
@@ -17,7 +18,7 @@ async function safe<T>(what: string, run: () => Promise<{ data: T[] | null; erro
     if (error) throw error;
     return { data: data ?? [], ok: true };
   } catch (error) {
-    console.error(`[data] ${what} failed`, error);
+    log.error("data query failed", { what, err: error });
     return { data: [], ok: false };
   }
 }

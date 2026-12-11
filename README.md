@@ -164,7 +164,7 @@ flowchart LR
 
 > ⚠️ **실적 제목 · 지역 · 기간 · 규모 등은 데모 데이터입니다.** 시드 93건에 그럴듯한 값을 채웠을 뿐 실제 시공 이력이 아닙니다. 발주처 이름과 상세 주소는 받지도 보여 주지도 않습니다.
 
-- **`location` 컬럼은 후속 PR에서 삭제합니다.** 이전 자유 입력 주소 컬럼은 배포 순서 때문에 이번에는 남겨 두고, 새 코드는 읽지도 쓰지도 않습니다. 운영 DB에 값이 없는 것을 확인한 뒤 별도 마이그레이션으로 지웁니다.
+- **`location` 컬럼은 삭제했습니다.** 이전 자유 입력 주소 컬럼은 배포 순서 때문에 5단계 PR에서는 남겨 두었다가, 운영 DB에 값이 없는 것을 확인한 뒤 후속 마이그레이션(`20261213000004`)으로 지웠습니다.
 
 ## 성능 · 접근성 (Lighthouse)
 
@@ -242,6 +242,7 @@ flowchart LR
 - **역할은 토큰의 `app_role` 클레임으로 전달합니다.** Supabase Custom Access Token Hook(`public.custom_access_token_hook`, 마이그레이션 `20261210000001_access_token_hook.sql`)이 `profiles.role`을 토큰에 넣습니다.
 - **데모 계정은 시드 예약만 보고 취소합니다.** 미래의 데모 시간은 20개까지 추가할 수 있고, 데모 계정이 만든 시간만 지울 수 있습니다. 실제 방문자의 예약은 보이지 않으며, 매일 04:00(KST)에 API 저장소의 GitHub Actions 작업이 시드 예약 5건(1건 취소됨) 상태로 되돌립니다.
 - **API가 잠들어 있으면** "예약 서버를 깨우는 중입니다 (최대 1분)"을 보여주고, 실패하면 다시 시도하거나 다시 로그인하라는 안내를 띄웁니다.
+- **요청 ID로 두 서비스의 로그를 잇습니다.** 관리자 화면의 API 호출마다 `X-Request-Id: jy-<uuid>`를 보내고, API는 그 값을 응답과 자기 로그에 그대로 씁니다. 호출이 실패하면 jayeon 서버가 같은 ID로 `visit api call failed`(경로 · 상태 · 오류 코드 · 걸린 시간, 4xx는 warn, 5xx · 네트워크 오류는 error)를 남기므로, Vercel 로그에서 본 ID로 Render 로그의 같은 요청을 찾을 수 있습니다. 서버 로그는 [`lib/log.ts`](lib/log.ts)로 한 줄에 JSON 하나씩 남깁니다.
 - 서버 전용 환경 변수 `VISIT_API_URL`로 API 주소를 지정합니다(없으면 `NEXT_PUBLIC_VISIT_API_URL`).
 - **배포할 때**: 마이그레이션(`npx supabase login` 후 `npx supabase db push --remote`, `--remote`가 없으면 로컬 DB에 적용됩니다)을 먼저 적용한 뒤 Supabase 대시보드 → Authentication → Hooks → Customize Access Token (JWT) Claims → Postgres → `public.custom_access_token_hook`을 켜야 합니다. 훅을 켜기 전에 발급된 토큰에는 `app_role`이 없습니다. API(Render)에는 `SUPABASE_URL`이 필요합니다. 잠든 API를 깨우는 동안 서버 함수가 끊기지 않도록 `/admin/visits`와 `/admin/visits/slots` 페이지에 `maxDuration = 90`(초)을 설정했습니다(Vercel 함수 시간 제한은 이 값 이상이어야 합니다).
 
@@ -482,6 +483,7 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - [x] **3단계** — 시공실적 CMS + 이미지 업로드 · 썸네일 처리, `updateTag`로 공개 페이지 즉시 갱신, 데모 실적은 비공개 버킷에 격리
 - [x] **4단계** — FAQ · 사이트 설정 관리, `updateTag`로 공개 페이지 즉시 갱신, 데모는 실제 값의 복사본에서만 수정, 테스트 보강
 - [x] **5단계** — 시공실적 상세 페이지 · 검색 · 연도/상태 필터 · 시·군·구 지도(`regions`) · 메인 대표 실적, 시드는 id를 유지한 채 데모 상세 정보로 재시드
+- [x] **운영 관측** — 서버 로그를 JSON 한 줄 형식으로 통일, 예약 API 호출에 요청 ID를 붙여 Vercel · Render 로그를 연결, API 저장소의 낮 시간 가동 확인(API DB 상태 · 메인 페이지, 실패 시 GitHub 메일 알림)
 - [x] **사이트 품질** — 모바일 Lighthouse 서브 페이지 성능 60~79 → 94~97 · 메인 74 → 74~94(측정 주소에 따라 다름), 접근성 100, robots · sitemap · OG 이미지
 
 ## 문서
