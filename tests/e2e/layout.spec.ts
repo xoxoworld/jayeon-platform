@@ -131,3 +131,24 @@ test("admin pages get no bottom padding for the public CTA bar", async ({ page }
   await page.goto("/admin/login");
   await expect(page.locator("body")).toHaveCSS("padding-bottom", "0px");
 });
+
+test.describe("first screen", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("desktop: the contact strip starts below the hero instead of overlapping it", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const hero = (await page.locator(".main-visual").boundingBox())!;
+    const strip = (await page.locator(".quick-cta").boundingBox())!;
+    expect(strip.y).toBeGreaterThanOrEqual(hero.y + hero.height - 1);
+    expect(hero.y + hero.height).toBeGreaterThanOrEqual(900 - 1);
+  });
+
+  test("mobile: the slide counter is not hidden behind the bottom CTA bar", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const counter = (await page.locator(".main-visual__count").boundingBox())!;
+    const bar = (await page.locator("nav.cta-bar").boundingBox())!;
+    expect(counter.y + counter.height).toBeLessThanOrEqual(bar.y);
+  });
+});
