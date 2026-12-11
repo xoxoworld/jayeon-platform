@@ -70,7 +70,7 @@
     &:hover, &:focus-visible { border-color: $c-primary; background: $c-primary; color: $c-white; }
     &:hover .quick-cta__desc, &:focus-visible .quick-cta__desc { color: rgba(255, 255, 255, 0.8); }
 
-    &--tel { background: $c-bg; }
+    &--tel { background: $c-bg; .quick-cta__desc { color: $c-gray-dk; } }
   }
 
   &__label { font-size: 18px; font-weight: 700; }
@@ -117,7 +117,7 @@
     background: $c-bg;
 
     strong { font-size: 15px; color: $c-black; word-break: keep-all; }
-    span { font-family: $ff-en; font-size: 12px; color: $c-gray; }
+    span { font-family: $ff-en; font-size: 12px; color: $c-gray-dk; }
   }
 
   @include pc {
@@ -365,7 +365,7 @@
       font-size: 20px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: $c-gray-lt;
+      color: $c-gray;
       white-space: nowrap;
     }
   }

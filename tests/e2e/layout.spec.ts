@@ -125,3 +125,9 @@ test.describe("no CTA bar", () => {
     await expect(page.locator("nav.cta-bar")).toHaveCount(0);
   });
 });
+
+test("admin pages get no bottom padding for the public CTA bar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/login");
+  await expect(page.locator("body")).toHaveCSS("padding-bottom", "0px");
+});

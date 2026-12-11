@@ -35,7 +35,7 @@ $cta-bar-h: 60px;
     }
   }
 
-  // Keep the footer's last line and the quick menu above the bar.
-  body { padding-bottom: calc(#{$cta-bar-h} + env(safe-area-inset-bottom)); }
+  // Keep the footer's last line and the quick menu above the bar (public pages only: /admin has no bar).
+  body:has(.cta-bar) { padding-bottom: calc(#{$cta-bar-h} + env(safe-area-inset-bottom)); }
   .quick { bottom: calc(#{$cta-bar-h} + 16px + env(safe-area-inset-bottom)); }
 }
