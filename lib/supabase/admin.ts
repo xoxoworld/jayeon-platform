@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { log } from "@/lib/log";
 import type { InquiryInput } from "@/lib/inquiries/schema";
 
 /**
@@ -38,12 +39,12 @@ export async function submitInquiry(
     });
     if (error) {
       if (error.message.includes("rate_limited")) return { ok: false, reason: "rate_limited" };
-      console.error("submit_inquiry failed:", error.code, error.message);
+      log.error("submit_inquiry failed", { code: error.code, message: error.message });
       return { ok: false, reason: "error" };
     }
     return { ok: true, id: data as string };
   } catch (err) {
-    console.error("submit_inquiry threw:", err);
+    log.error("submit_inquiry threw", { err });
     return { ok: false, reason: "error" };
   }
 }

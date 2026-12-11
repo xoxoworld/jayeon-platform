@@ -5,6 +5,8 @@ export class VisitApiError extends Error {
   /** VALIDATION_FAILED: one entry per zod issue, path is the field name (e.g. "phone"). */
   details?: { path: string; message: string }[];
   retryAfter?: number;
+  /** X-Request-Id sent with the call (server-side admin calls), to find it in both services' logs. */
+  requestId?: string;
   constructor(
     public status: number,
     public code: string,

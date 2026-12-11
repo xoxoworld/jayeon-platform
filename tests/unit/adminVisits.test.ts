@@ -49,6 +49,44 @@ describe("createVisitAdmin", () => {
     expect(fetchMock.mock.calls[3]![1].method).toBe("DELETE");
   });
 
+  it("sends a fresh X-Request-Id on every call so Vercel and API logs can be matched", async () => {
+    const api = createVisitAdmin(BASE, "tok");
+    fetchMock.mockResolvedValueOnce(json(200, { items: [] })).mockResolvedValueOnce(json(200, { items: [] }));
+    await api.listSlots();
+    await api.listSlots();
+    const ids = fetchMock.mock.calls.map(([, init]) => new Headers(init.headers).get("x-request-id"));
+    expect(ids[0]).toMatch(/^jy-[0-9a-f-]{36}$/);
+    expect(ids[1]).toMatch(/^jy-[0-9a-f-]{36}$/);
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
+  it("logs failed calls with the request id and puts it on the error", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockResolvedValueOnce(json(500, { error: { code: "INTERNAL", message: "x" } }));
+    const err = await createVisitAdmin(BASE, "t").listBookings({ status: "confirmed" }).catch((e) => e);
+    const sent = new Headers(fetchMock.mock.calls[0]![1].headers).get("x-request-id");
+    expect(err).toMatchObject({ status: 500, code: "INTERNAL", requestId: sent });
+    const entry = JSON.parse(error.mock.calls[0]![0] as string);
+    expect(entry).toMatchObject({ level: "error", msg: "visit api call failed", requestId: sent, path: "/admin/bookings", status: 500, code: "INTERNAL" });
+    error.mockRestore();
+  });
+
+  it("logs 4xx answers as warnings and network failures as errors", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockResolvedValueOnce(json(409, { error: { code: "SLOT_HAS_BOOKING", message: "x" } }));
+    await createVisitAdmin(BASE, "t").deleteSlot(1).catch(() => {});
+    expect(JSON.parse(warn.mock.calls[0]![0] as string)).toMatchObject({ level: "warn", status: 409, path: "/admin/slots/1" });
+
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    const err = await createVisitAdmin(BASE, "t").listSlots().catch((e) => e);
+    expect(err).toMatchObject({ code: "NETWORK" });
+    expect(err.requestId).toMatch(/^jy-/);
+    expect(JSON.parse(error.mock.calls[0]![0] as string)).toMatchObject({ level: "error", status: 0, code: "NETWORK" });
+    warn.mockRestore();
+    error.mockRestore();
+  });
+
   it("throws VisitApiError on an error response", async () => {
     fetchMock.mockResolvedValueOnce(json(404, { error: { code: "BOOKING_NOT_FOUND", message: "x" } }));
     await expect(createVisitAdmin(BASE, "t").cancelBooking(1)).rejects.toMatchObject({ status: 404, code: "BOOKING_NOT_FOUND" });

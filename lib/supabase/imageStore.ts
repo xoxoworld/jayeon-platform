@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { log } from "@/lib/log";
 import type { ProcessedImage } from "@/lib/works/image";
 
 /**
@@ -36,7 +37,7 @@ export async function storeWorkImage(
   const second = await storage.upload(thumbPath, image.thumb.data, { contentType: CONTENT_TYPE });
   if (second.error) {
     const cleanup = await storage.remove([path]);
-    if (cleanup.error) console.error("image cleanup failed:", cleanup.error.message);
+    if (cleanup.error) log.error("image cleanup failed", { message: cleanup.error.message });
     throw new Error(`thumbnail upload failed: ${second.error.message}`);
   }
   return { path, thumbPath };
@@ -46,8 +47,8 @@ export async function removeWorkImageFiles(bucket: WorkBucket, paths: string[]):
   if (paths.length === 0) return;
   try {
     const { error } = await serviceClient().storage.from(bucket).remove(paths);
-    if (error) console.error("image remove failed:", error.message);
+    if (error) log.error("image remove failed", { message: error.message });
   } catch (err) {
-    console.error("image remove threw:", err);
+    log.error("image remove threw", { err });
   }
 }
