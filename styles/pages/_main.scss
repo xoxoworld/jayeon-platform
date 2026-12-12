@@ -418,6 +418,7 @@
 // ==============================
 .main-process {
   padding: 160px 0;
+  background: $c-sage;
 
   &__list {
     display: grid;
@@ -428,7 +429,7 @@
     li {
       position: relative;
       padding: 50px 36px 56px;
-      background: $c-bg;
+      background: $c-white;
       transition: transform 0.4s $ease, box-shadow 0.4s;
 
       &:nth-child(2) { transition-delay: 0.1s; }
@@ -500,7 +501,7 @@
       content: '';
       position: absolute;
       inset: 0;
-      background: rgba(15, 59, 32, 0.82);
+      background: rgba($c-primary-dk, 0.86);
     }
   }
 
@@ -571,10 +572,10 @@
 // ==============================
 .main-stats {
   padding: 0 0 170px;
+  background: $c-sage;
 
   .inner {
     padding-top: 140px;
-    border-top: 1px solid $c-line;
   }
 
   &__head { text-align: center; }

@@ -182,25 +182,28 @@
 // ------------------------------
 .strengths {
   padding: 150px 0;
-  background: $c-bg;
+  background: $c-steel;
+
+  .sec-tit__en { color: $c-point; }
+  .sec-tit__ko { color: $c-white; }
 
   &__list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 
   &__item {
     padding: 44px 32px;
-    border-top: 3px solid $c-primary;
-    background: $c-white;
-    color: $c-black;
+    border-top: 3px solid $c-point;
+    background: rgba(255, 255, 255, 0.05);
+    color: $c-white;
 
     strong { display: block; margin-top: 28px; font-size: 22px; }
-    p { margin-top: 12px; font-size: 16px; line-height: 1.7; color: $c-gray; word-break: keep-all; }
+    p { margin-top: 12px; font-size: 16px; line-height: 1.7; color: rgba(255, 255, 255, 0.72); word-break: keep-all; }
   }
 
   &__icon {
     width: 44px;
     height: 44px;
     fill: none;
-    stroke: $c-primary;
+    stroke: $c-point;
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -292,7 +295,9 @@
 // ------------------------------
 .history-preview {
   padding: 140px 0;
-  background: $c-primary-dk;
+  background: $c-soil;
+
+  .sec-tit__en { color: $c-timber; }
 
   &__inner { display: grid; grid-template-columns: 1fr 1.4fr; gap: 80px; }
 
@@ -315,7 +320,7 @@
         width: 9px;
         height: 9px;
         border-radius: 50%;
-        background: $c-point;
+        background: $c-timber;
       }
       &:last-child { padding-bottom: 0; }
     }
