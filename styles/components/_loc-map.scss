@@ -167,7 +167,7 @@
     position: relative;
     flex: 1;
     min-height: 496px;
-    background: #eef0ea;
+    background: $c-bg-2;
   }
 
   // 두 지도 모두 크기를 유지시켜야 탭 전환 시 깨지지 않음 → display 대신 visibility
@@ -213,7 +213,7 @@
     align-items: center;
     justify-content: center;
     gap: 24px;
-    background: #eef0ea;
+    background: $c-bg-2;
     text-align: center;
 
     &[hidden] { display: none; }

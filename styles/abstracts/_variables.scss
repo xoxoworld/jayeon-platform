@@ -1,16 +1,22 @@
 // ==============================
 // 컬러 - 로고 그린 기준
 // ==============================
-$c-primary: #1d6b34;
-$c-primary-dk: #0f3b20;
+// 무채색(#111 · #333 · #737373)을 쓰면 녹색 면 위에서 글자만 차갑게 떠 보여서,
+// 글자 · 선 · 면을 모두 로고 그린 쪽으로 살짝 기울인 한 가족으로 맞춘다.
+// 어두운 면은 $c-primary-dk(소나무) 한 가지만 쓴다 — 검정 · 회색 섹션 없음.
+// 라임($c-point)은 어두운 면 위에서만 강조색으로 쓴다(밝은 면에서는 대비가 낮다).
+$c-primary: #1f6b3a; // 6.5:1 on #fff, 5.9:1 on $c-bg
+$c-primary-dk: #173a29; // dark sections; #fff 12.6:1, $c-point 6:1
 $c-point: #7ac143;
-$c-black: #111;
-$c-text: #333;
-$c-gray: #737373; // 4.7:1 on #fff (AA)
-$c-gray-dk: #5c5c5c; // 6:1 on $c-bg (AA for small text on tinted panels)
-$c-gray-lt: #b5b5b5;
-$c-line: #e3e3e3;
-$c-bg: #f5f6f2;
+$c-black: #16241c; // headings: green-black ink, 16:1 on #fff
+$c-text: #34413a; // body, 10.7:1 on #fff
+$c-gray: #5d6a62; // secondary, 5.7:1 on #fff, 4.7:1 on $c-bg-2 (AA)
+$c-gray-dk: #4f5b54; // 6.4:1 on $c-bg
+$c-gray-lt: #9aa59e; // placeholder · disabled only
+$c-line: #dde2da;
+$c-bg: #f2f4ef; // stone panel
+$c-bg-2: #e7ebe4; // nested panel on $c-bg
+$c-footer: #10241a; // a step darker than $c-primary-dk so the footer reads as its own block
 $c-white: #fff;
 
 // 폰트

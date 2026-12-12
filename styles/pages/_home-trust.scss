@@ -113,7 +113,7 @@
     flex-direction: column;
     gap: 4px;
     padding: 14px 16px;
-    border-left: 3px solid $c-point;
+    border-left: 3px solid $c-primary;
     background: $c-bg;
 
     strong { font-size: 15px; color: $c-black; word-break: keep-all; }
@@ -182,30 +182,25 @@
 // ------------------------------
 .strengths {
   padding: 150px 0;
-  background: $c-primary-dk;
-
-  .sec-tit__en { color: $c-point; }
-  .sec-tit__ko { color: $c-white; }
+  background: $c-bg;
 
   &__list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 
   &__item {
     padding: 44px 32px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: $c-white;
-    transition: background 0.3s;
-
-    &:hover { background: rgba(255, 255, 255, 0.06); }
+    border-top: 3px solid $c-primary;
+    background: $c-white;
+    color: $c-black;
 
     strong { display: block; margin-top: 28px; font-size: 22px; }
-    p { margin-top: 12px; font-size: 16px; line-height: 1.7; color: rgba(255, 255, 255, 0.72); word-break: keep-all; }
+    p { margin-top: 12px; font-size: 16px; line-height: 1.7; color: $c-gray; word-break: keep-all; }
   }
 
   &__icon {
     width: 44px;
     height: 44px;
     fill: none;
-    stroke: $c-point;
+    stroke: $c-primary;
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -250,6 +245,7 @@
 // ------------------------------
 .testimonials {
   padding: 150px 0;
+  background: $c-bg;
 
   &__list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 
@@ -259,7 +255,8 @@
     flex-direction: column;
     height: 100%;
     padding: 70px 30px 32px;
-    border: 1px solid $c-line;
+    border: 1px solid transparent;
+    background: $c-white;
     transition: border-color 0.3s, box-shadow 0.3s;
 
     &::before {
@@ -270,7 +267,7 @@
       font-family: Georgia, serif;
       font-size: 72px;
       line-height: 1;
-      color: $c-point;
+      color: $c-primary;
     }
   }
 
@@ -295,7 +292,7 @@
 // ------------------------------
 .history-preview {
   padding: 140px 0;
-  background: $c-black;
+  background: $c-primary-dk;
 
   &__inner { display: grid; grid-template-columns: 1fr 1.4fr; gap: 80px; }
 
