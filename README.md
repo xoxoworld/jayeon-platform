@@ -6,7 +6,7 @@
 
 - **데모**: https://jayeon-platform.vercel.app
 - **원본 사이트(정적)**: [xoxoworld/JAYEON-CONSTRUCTION](https://github.com/xoxoworld/JAYEON-CONSTRUCTION) — Vite 멀티 페이지 · SCSS · Vanilla JS · GSAP / Swiper / Lenis
-- **현재 단계**: 5단계 완료 — 시공실적 상세 페이지 · 검색 · 연도/상태 필터 · 시·군·구 지도 · 메인 대표 실적. 앞서 4단계: 관리자 FAQ · 사이트 설정 관리(메인 숫자 · FAQ를 고치면 공개 페이지에 바로 반영), 3단계: 시공실적 CMS(사진 업로드 · 썸네일 처리), 2단계: 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
+- **현재 단계**: 6단계 완료 — 메인 신뢰 · 전환 섹션과 상담 동선, 예약 API 호출의 요청 ID 로그, '자연 + 건축' 소재 색으로 디자인 정리. 앞서 5단계: 시공실적 상세 · 검색 · 지도, 4단계: 관리자 FAQ · 사이트 설정 관리, 3단계: 시공실적 CMS(사진 업로드 · 썸네일 처리), 2단계: 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
 - **방문 예약**: https://jayeon-platform.vercel.app/contact/visit — 직접 만들어 배포한 [visit-booking-api](https://github.com/xoxoworld/visit-booking-api)(Express · PostgreSQL, Render + Neon)를 브라우저에서 호출
 - **관리자 데모**: https://jayeon-platform.vercel.app/admin — 로그인 화면에 데모 계정이 채워져 있습니다 (`demo@jayeon-platform.example` / `demo-jayeon-2026`)
 
@@ -177,6 +177,23 @@ flowchart LR
 
 > ⚠️ **면허 · 인증, 고객 후기, 연혁, 협력사는 모두 가상의 데모 데이터입니다.** [`lib/content/trust.ts`](lib/content/trust.ts) 한 파일에 모았고, 화면의 해당 섹션마다 "데모 데이터" 배지를 붙였습니다. 번호는 `데모-0000-00` 형식, 협력사는 실존하지 않는 이름을 글자로만, 후기는 실명 · 별점 · 날짜 없이 "지역 · 공사 유형 고객"으로만 씁니다(규칙은 단위 테스트로 확인). 연혁 첫 해(2011)는 숫자 섹션의 업력(15년+)과 맞춘 값이라, 업력을 바꾸면 함께 바꿔야 합니다.
 
+## 디자인: '자연 + 건축' 소재 색
+
+원본에서 옮겨 온 색은 글자가 무채색(`#111` · `#333` · `#737373`)이고 어두운 섹션이 진녹 · 검정 · 회색 세 가지로 섞여 있어, 녹색 면 위에서 글자만 차갑게 뜨고 섹션 흐름이 끊겼습니다(#24). 회사명에 맞춰 섹션 면을 자연과 건축의 소재 색으로 나눴습니다(#25).
+
+| 소재 | 토큰 | 쓰는 곳 |
+| --- | --- | --- |
+| 소나무 | `$c-primary-dk` `#173a29` | 사업분야 · 상담 섹션 · 오시는 길 정보 패널 |
+| 이끼 | `$c-sage` `#e1eadb` | 숫자 통계 · 공사 진행 과정 · 오시는 길 |
+| 흙 + 목재 | `$c-soil` `#3a2e24` + `$c-timber` `#d9a46a` | 연혁 |
+| 콘크리트 | `$c-bg` `#ebece7` | 바로가기 띠 · 고객 후기 · FAQ |
+| 철골 | `$c-steel` `#1d2522` | 선택하는 이유 · 푸터 |
+
+- 흰 면은 시공 사진이 주인공인 섹션(인증 · 회사 소개 · 대표 실적 · 협력사)에만 남겼습니다.
+- 글자 · 선 색도 로고 그린 쪽으로 기울인 한 가족(제목 `#16241c`, 본문 `#34413a`, 보조 `#5d6a62`)으로 맞췄습니다.
+- 강조색은 면에 따라 정해 둡니다. 라임은 소나무 · 철골 위에서만, 목재는 흙 위에서만 씁니다(둘 다 5.7:1 이상). 밝은 면에서는 대비가 낮아 쓰지 않습니다.
+- 보조 글자 대비가 가장 낮은 곳은 이끼 면 위 4.6:1로, 모든 조합이 WCAG AA를 넘습니다. 토큰과 대비 값은 [`styles/abstracts/_variables.scss`](styles/abstracts/_variables.scss) 주석에 함께 적었습니다.
+
 ## 성능 · 접근성 (Lighthouse)
 
 디자인은 그대로 두고 공개 페이지의 모바일 성능 · 접근성 · SEO 기본기를 손봤습니다(#15, #16). 2026-12-10에 Lighthouse 12로 같은 조건에서 3회씩 재고 중앙값을 적었습니다. 전: 개선 전 운영 배포, 후: #16 배포(둘 다 Vercel 배포 고유 주소).
@@ -204,7 +221,7 @@ flowchart LR
 - **히어로 슬라이드를 잘랐습니다.** 첫 슬라이드는 `scale(1.15)`로 화면보다 커서 Chrome이 LCP 후보에서 빼고, Swiper가 시작되기 전 옆 슬라이드가 약 29px 삐져나와 LCP가 되고 있었습니다. 슬라이드마다 `overflow: hidden`을 줬습니다.
 - **서브 페이지 상단 배경**을 CSS 배경에서 `next/image`(`priority`)로 바꿔 HTML에서 바로 발견되게 했습니다.
 - **CLS**: 시공실적 목록의 로딩 자리와 메인 실적 썸네일의 크기를 미리 잡았습니다(/portfolio 0.501 → 0).
-- **접근성**: 공통 회색 `#777` → `#737373`(4.7:1), 푸터 저작권 문구 투명도 0.35 → 0.5(5.2:1). 로고 PNG(143 · 211KB)는 표시 크기 2배 WebP(약 10KB)로 바꿨습니다.
+- **접근성**: 공통 회색 `#777` → `#737373`(4.7:1), 푸터 저작권 문구 투명도 0.35 → 0.5(5.2:1). 이후 색 체계는 [디자인](#디자인-자연--건축-소재-색)에서 다시 정리했습니다. 로고 PNG(143 · 211KB)는 표시 크기 2배 WebP(약 10KB)로 바꿨습니다.
 - **SEO 기본**: `robots.txt`(`/admin` · `/api` 차단), 공개 9개 경로 sitemap, 페이지별 설명, 1200×630 OG 이미지.
 
 **6단계 이후 운영 주소 (2026-12-11, 3회 중앙값)**
@@ -407,7 +424,7 @@ RLS 동작은 `tests/integration/rls-public.test.ts`가 실제 DB에 대고 검�
 | --- | --- |
 | 프레임워크 | Next.js 16 (App Router, `cacheComponents`), React 19, TypeScript |
 | 백엔드 | Supabase (Postgres · RLS · Auth · Storage), `@supabase/ssr`, Route Handler, Server Actions, Zod, Supabase CLI 마이그레이션 |
-| 스타일 · 모션 | SCSS(원본 이식), GSAP ScrollTrigger, Lenis, Swiper |
+| 스타일 · 모션 | SCSS(원본 이식, 색은 `_variables.scss` 토큰으로 일원화), GSAP ScrollTrigger, Lenis, Swiper |
 | 테스트 | Vitest (unit: jsdom / integration: 실제 DB), Playwright (E2E) |
 | CI · 운영 | GitHub Actions — check(lint · typecheck · unit · build) / integration / e2e(DB는 CI 안의 로컬 Supabase), 데모 초기화 예약 작업 |
 
@@ -515,15 +532,17 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - [x] **5단계** — 시공실적 상세 페이지 · 검색 · 연도/상태 필터 · 시·군·구 지도(`regions`) · 메인 대표 실적, 시드는 id를 유지한 채 데모 상세 정보로 재시드
 - [x] **6단계** — 메인 신뢰 · 전환: 메인 8 → 15개 섹션, 견적문의 · 방문예약 동선과 모바일 하단 상담 바, 시공 지역 · FAQ 미리보기(실제 데이터), 인증 · 후기 · 연혁 · 협력사(데모 표시)
 - [x] **운영 관측** — 서버 로그를 JSON 한 줄 형식으로 통일, 예약 API 호출에 요청 ID를 붙여 Vercel · Render 로그를 연결, API 저장소의 낮 시간 가동 확인(API DB 상태 · 메인 페이지, 실패 시 GitHub 메일 알림)
+- [x] **디자인 정리** — 무채색 글자 · 제각각이던 어두운 섹션을 로고 그린 기준 토큰으로 통일하고, 섹션 면을 '자연 + 건축' 소재 색(소나무 · 이끼 · 흙 · 콘크리트 · 철골)으로 재배치, 모든 조합 WCAG AA
 - [x] **사이트 품질** — 모바일 Lighthouse 서브 페이지 성능 60~79 → 94~97 · 메인 74 → 93(6단계 후 운영 주소), 접근성 100, robots · sitemap · OG 이미지
 
 ## 문서
 
-- 설계: [`docs/superpowers/specs/2026-12-07-jayeon-platform-design.md`](docs/superpowers/specs/2026-12-07-jayeon-platform-design.md)
-- 1단계 계획: [`docs/superpowers/plans/2026-12-07-stage1-public-site.md`](docs/superpowers/plans/2026-12-07-stage1-public-site.md)
+- 전체 설계: [`docs/superpowers/specs/2026-12-07-jayeon-platform-design.md`](docs/superpowers/specs/2026-12-07-jayeon-platform-design.md) · 1단계 계획: [`docs/superpowers/plans/2026-12-07-stage1-public-site.md`](docs/superpowers/plans/2026-12-07-stage1-public-site.md)
 - 2단계 설계: [`docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md`](docs/superpowers/specs/2026-12-07-stage2-inquiries-admin-design.md) · 계획: [`docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md`](docs/superpowers/plans/2026-12-07-stage2-inquiries-admin.md)
+- 방문 예약 설계: [`docs/superpowers/specs/2026-12-08-visit-booking-design.md`](docs/superpowers/specs/2026-12-08-visit-booking-design.md) · 계획: [`docs/superpowers/plans/2026-12-08-visit-booking.md`](docs/superpowers/plans/2026-12-08-visit-booking.md)
+- 관리자 예약 관리 설계: [`docs/superpowers/specs/2026-12-08-visit-admin-design.md`](docs/superpowers/specs/2026-12-08-visit-admin-design.md) · 계획: [`docs/superpowers/plans/2026-12-09-visit-admin.md`](docs/superpowers/plans/2026-12-09-visit-admin.md)
 - 3단계 설계: [`docs/superpowers/specs/2026-12-09-stage3-works-cms-design.md`](docs/superpowers/specs/2026-12-09-stage3-works-cms-design.md) · 계획: [`docs/superpowers/plans/2026-12-09-stage3-works-cms.md`](docs/superpowers/plans/2026-12-09-stage3-works-cms.md)
-- 5단계 설계: [`docs/superpowers/specs/2026-12-11-portfolio-upgrade-design.md`](docs/superpowers/specs/2026-12-11-portfolio-upgrade-design.md) · 계획: [`docs/superpowers/plans/2026-12-11-portfolio-upgrade.md`](docs/superpowers/plans/2026-12-11-portfolio-upgrade.md)
 - 4단계 설계: [`docs/superpowers/specs/2026-12-10-stage4-faq-settings-design.md`](docs/superpowers/specs/2026-12-10-stage4-faq-settings-design.md) · 계획: [`docs/superpowers/plans/2026-12-10-stage4-faq-settings.md`](docs/superpowers/plans/2026-12-10-stage4-faq-settings.md)
 - 사이트 품질 설계: [`docs/superpowers/specs/2026-12-10-site-quality-design.md`](docs/superpowers/specs/2026-12-10-site-quality-design.md) · 계획: [`docs/superpowers/plans/2026-12-10-site-quality.md`](docs/superpowers/plans/2026-12-10-site-quality.md)
-- 방문 예약 설계: [`docs/superpowers/specs/2026-12-08-visit-booking-design.md`](docs/superpowers/specs/2026-12-08-visit-booking-design.md) · 계획: [`docs/superpowers/plans/2026-12-08-visit-booking.md`](docs/superpowers/plans/2026-12-08-visit-booking.md)
+- 5단계 설계: [`docs/superpowers/specs/2026-12-11-portfolio-upgrade-design.md`](docs/superpowers/specs/2026-12-11-portfolio-upgrade-design.md) · 계획: [`docs/superpowers/plans/2026-12-11-portfolio-upgrade.md`](docs/superpowers/plans/2026-12-11-portfolio-upgrade.md)
+- 6단계 설계: [`docs/superpowers/specs/2026-12-11-home-trust-design.md`](docs/superpowers/specs/2026-12-11-home-trust-design.md) · 계획: [`docs/superpowers/plans/2026-12-11-home-trust.md`](docs/superpowers/plans/2026-12-11-home-trust.md)
