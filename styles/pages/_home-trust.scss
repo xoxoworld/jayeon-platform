@@ -404,11 +404,10 @@
     }
   }
 
+  // 모션 최소화 설정에서도 흐른다 (노트북은 OS 애니메이션이 꺼진 경우가 많다).
+  // 멈춤 버튼이 있으므로 WCAG 2.2.2 는 그대로 충족, 속도만 절반으로 줄인다.
   @media (prefers-reduced-motion: reduce) {
-    &__track { width: auto; justify-content: center; flex-wrap: wrap; animation: none; }
-    &__list { flex-wrap: wrap; justify-content: center; padding: 0 20px; }
-    &__list[aria-hidden] { display: none; }
-    &__ctrl { display: none; }
+    &__track { animation-duration: 80s; }
   }
 
   @include mo {

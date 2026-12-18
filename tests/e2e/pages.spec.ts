@@ -21,11 +21,23 @@ for (const [path, title] of PAGES) {
   });
 }
 
-test.describe("main stats", () => {
+test.describe("home motion with reduced motion on", () => {
   test.use({ reducedMotion: "reduce" });
-  test("show the seeded final values", async ({ page }) => {
+  test("still draw and count up to the seeded values", async ({ page }) => {
     await page.goto("/");
+    await page.locator(".main-stats__list").scrollIntoViewIfNeeded();
+    await expect(page.locator(".main-stats__item.is-play")).toHaveCount(4);
     await expect(page.locator(".main-stats__num")).toHaveText([/^15/, /^500/, /^5/, /^92/]);
+  });
+
+  test("the partner marquee still flows", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".partner-strip").scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const track = page.locator(".partner-strip__track");
+    await expect(track).toHaveCSS("animation-name", "partner-flow");
+    await expect(track).toHaveCSS("animation-play-state", "running");
+    await expect(page.getByRole("button", { name: "협력사 목록 흐름 멈춤" })).toBeVisible();
   });
 });
 
