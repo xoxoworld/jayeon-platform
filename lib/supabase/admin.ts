@@ -2,10 +2,13 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { log } from "@/lib/log";
 import type { InquiryInput } from "@/lib/inquiries/schema";
+import type { ForwardInquiry } from "@/lib/sitequote/client";
+import type { ForwardUpdate } from "@/lib/sitequote/outcome";
 
 /**
- * The only app module that holds the service role key. It exposes exactly one
- * operation, and only app/api/inquiries/route.ts may import it
+ * The only app module that holds the service role key for inquiries. It exposes three
+ * operations: saving a public inquiry, and claiming and saving sitequote deliveries (stage 7).
+ * Only app/api/inquiries/route.ts and app/api/cron/forward-inquiries/route.ts may import it
  * (tests/unit/serviceRoleIsolation.test.ts). The key itself has full DB
  * rights: this isolation is enforced in code and tests, not by Postgres.
  */
@@ -47,4 +50,20 @@ export async function submitInquiry(
     log.error("submit_inquiry threw", { err });
     return { ok: false, reason: "error" };
   }
+}
+
+/** Claims due sitequote deliveries: one inquiry by id, or the oldest `limit` (claim_inquiry_forwards). */
+export async function claimForwards(opts: { id?: string; limit: number }): Promise<ForwardInquiry[]> {
+  const { data, error } = await serviceClient().rpc("claim_inquiry_forwards", {
+    p_id: opts.id ?? null,
+    p_limit: opts.limit,
+  });
+  if (error) throw new Error(`claim_inquiry_forwards failed: ${error.code} ${error.message}`);
+  return (data ?? []) as ForwardInquiry[];
+}
+
+/** Stores what a delivery led to. Writes only the forward_* columns. */
+export async function saveForward(id: string, update: ForwardUpdate): Promise<void> {
+  const { error } = await serviceClient().from("inquiries").update(update).eq("id", id);
+  if (error) throw new Error(`saving delivery state failed: ${error.code} ${error.message}`);
 }
