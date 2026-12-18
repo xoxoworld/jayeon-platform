@@ -41,7 +41,15 @@ export async function deliverClaimed(
   const summary: ForwardSummary = { due: rows.length, sent: 0, retried: 0, failed: 0 };
   await Promise.all(
     rows.map(async (row) => {
-      const update = nextForwardState(await deps.send(row, config), row.forward_attempts, deps.now());
+      let result: SendResult;
+      try {
+        result = await deps.send(row, config);
+      } catch (err) {
+        // sendToSitequote never throws; this guards a future change so the row is still retried.
+        log.error("sitequote send threw", { inquiryId: row.id, err });
+        result = { kind: "network" };
+      }
+      const update = nextForwardState(result, row.forward_attempts, deps.now());
       try {
         await deps.save(row.id, update);
         summary[COUNT_BY_STATUS[update.forward_status]] += 1;

@@ -24,6 +24,10 @@ describe("inquiryInputSchema", () => {
     expect(parse({ phone: "010123456789" }).success).toBe(false);
   });
 
+  it("rejects a phone that does not start with 0, as sitequote does", () => {
+    expect(parse({ phone: "1012345678" }).success).toBe(false);
+  });
+
   it("accepts a 9 digit phone", () => {
     expect(parse({ phone: "021234567" }).success).toBe(true);
   });
@@ -38,6 +42,10 @@ describe("inquiryInputSchema", () => {
     expect(parse({ detail: "가".repeat(9) }).success).toBe(false);
     expect(parse({ detail: "가".repeat(2000) }).success).toBe(true);
     expect(parse({ detail: "가".repeat(2001) }).success).toBe(false);
+    // Counted in characters (code points) like the DB and sitequote, not UTF-16 units.
+    expect(parse({ detail: "🏠".repeat(9) }).success).toBe(false);
+    expect(parse({ detail: "🏠".repeat(10) }).success).toBe(true);
+    expect(parse({ detail: "🏠".repeat(2000) }).success).toBe(true);
   });
 
   it("limits area to 50 chars and turns empty into null", () => {
