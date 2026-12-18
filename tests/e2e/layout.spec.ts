@@ -26,6 +26,21 @@ test.describe("desktop layout", () => {
     await expect(footer).toContainText("000-0000-0000");
     await expect(footer).toContainText("demo@jayeon-platform.example");
   });
+
+  test("header switches KR / EN instead of showing a phone number, and keeps the choice", async ({ page }) => {
+    await page.goto("/");
+    const header = page.locator("header#header");
+    await expect(header.locator(".header__util")).not.toContainText("000-0000-0000");
+    await header.getByRole("button", { name: "English" }).click();
+    await expect(header.getByRole("link", { name: "Portfolio", exact: true })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+    await page.goto("/guide");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator("header#header").getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
+    await page.locator("header#header").getByRole("button", { name: "한국어" }).click();
+    await expect(page.locator("header#header").getByRole("link", { name: "시공실적", exact: true })).toBeVisible();
+  });
 });
 
 test.describe("mobile menu", () => {
