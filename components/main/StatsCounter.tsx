@@ -48,8 +48,9 @@ const ICONS: Record<string, ReactNode> = {
 };
 
 /**
- * "숫자로 보는 자연건축" list. Counts up from 0 when scrolled into view;
- * shows final values immediately with reduced motion. Renders nothing for [].
+ * "숫자로 보는 자연건축" list. Counts up from 0 when scrolled into view.
+ * This one-shot draw and count also plays with reduced motion: many laptops have the OS
+ * animation setting turned off, and with it the section never moved. Renders nothing for [].
  */
 export function StatsCounter({ stats }: { stats: SiteStat[] }) {
   const listRef = useRef<HTMLUListElement>(null);
@@ -59,11 +60,6 @@ export function StatsCounter({ stats }: { stats: SiteStat[] }) {
     if (!list) return;
     gsap.registerPlugin(ScrollTrigger);
     const items = [...list.querySelectorAll<HTMLElement>(".main-stats__item")];
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      items.forEach((item) => item.classList.add("is-play"));
-      return;
-    }
     const counters = items.map((item) => item.querySelector<HTMLElement>(".js-count")!);
     counters.forEach((el) => (el.textContent = "0"));
     const trigger = ScrollTrigger.create({
