@@ -3,6 +3,7 @@ import { Montserrat } from "next/font/google";
 import { SITE } from "@/lib/site";
 import { SITE_URL } from "@/lib/siteUrl";
 import { REVEAL_BOOT_SCRIPT } from "@/components/motion/MotionProvider";
+import { LANG_BOOT_SCRIPT } from "@/lib/i18n/boot";
 import "@/styles/style.scss";
 
 // Self-hosted by next/font: no request to Google and no render-blocking font CSS.
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className={montserrat.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: REVEAL_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: LANG_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
         <link id="pretendard-css" rel="stylesheet" href={PRETENDARD_CSS} media="print" />
         <script dangerouslySetInnerHTML={{ __html: PRETENDARD_SWAP_SCRIPT }} />

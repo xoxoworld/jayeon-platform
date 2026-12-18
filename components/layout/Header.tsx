@@ -5,10 +5,15 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SITE } from "@/lib/site";
 import { useLenis, useScrollY } from "@/components/motion/MotionProvider";
-import { NAV, telHref } from "./nav";
+import { useLang } from "@/lib/i18n/lang";
+import { UI } from "@/lib/i18n/ui";
+import { LangSwitch } from "./LangSwitch";
+import { NAV, navLabel, telHref } from "./nav";
 
 export function Header() {
   const lenis = useLenis();
+  const lang = useLang();
+  const t = UI[lang];
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [dropdown, setDropdown] = useState(false);
@@ -83,14 +88,14 @@ export function Header() {
         <div className="header__inner">
           <h1 className="header__logo">
             <Link href="/">
-              <img src="/images/common/logo-white.webp" alt={SITE.name} className="logo-white" width={160} height={45} />
+              <img src="/images/common/logo-white.webp" alt={t.siteName} className="logo-white" width={160} height={45} />
               <img src="/images/common/logo.webp" alt="" className="logo-color" aria-hidden="true" width={160} height={45} />
             </Link>
           </h1>
 
           <nav
             className="gnb"
-            aria-label="주메뉴"
+            aria-label={t.mainMenu}
             ref={gnbRef}
             onMouseEnter={() => setDropdown(true)}
             onFocus={() => setDropdown(true)}
@@ -102,12 +107,12 @@ export function Header() {
               {NAV.map((item) => (
                 <li className="gnb__item" key={item.href}>
                   <Link href={item.href} className="gnb__link">
-                    {item.label}
+                    {navLabel(item, lang)}
                   </Link>
                   <ul className="gnb__sub">
                     {item.children.map((c) => (
                       <li key={c.href}>
-                        <Link href={c.href}>{c.label}</Link>
+                        <Link href={c.href}>{navLabel(c, lang)}</Link>
                       </li>
                     ))}
                   </ul>
@@ -117,14 +122,11 @@ export function Header() {
           </nav>
 
           <div className="header__util">
-            <a href={telHref(SITE.phone)} className="header__tel">
-              <span className="blind">대표전화</span>
-              {SITE.phone}
-            </a>
+            <LangSwitch className="header__lang" />
             <button
               type="button"
               className={`btn-menu${menuOpen ? " is-active" : ""}`}
-              aria-label={menuOpen ? "전체메뉴 닫기" : "전체메뉴 열기"}
+              aria-label={menuOpen ? t.closeMenu : t.openMenu}
               aria-expanded={menuOpen}
               aria-controls="mMenu"
               onClick={() => toggleMenu(!menuOpen)}
@@ -139,7 +141,7 @@ export function Header() {
       </header>
 
       <div className={`m-menu${menuOpen ? " is-open" : ""}`} id="mMenu" aria-hidden={!menuOpen}>
-        <nav className="m-menu__nav" aria-label="모바일 메뉴">
+        <nav className="m-menu__nav" aria-label={t.mobileMenu}>
           <ul>
             {NAV.map((item, i) => (
               <li key={item.href}>
@@ -149,13 +151,13 @@ export function Header() {
                   aria-expanded={openDep1 === i}
                   onClick={() => setOpenDep1(openDep1 === i ? null : i)}
                 >
-                  {item.label}
+                  {navLabel(item, lang)}
                 </button>
                 <ul className="m-menu__dep2" style={{ display: openDep1 === i ? "block" : "none" }}>
                   {item.children.map((c) => (
                     <li key={c.href}>
                       <Link href={c.href} onClick={() => toggleMenu(false)}>
-                        {c.label}
+                        {navLabel(c, lang)}
                       </Link>
                     </li>
                   ))}
@@ -166,7 +168,7 @@ export function Header() {
         </nav>
         <div className="m-menu__info">
           <a href={telHref(SITE.phone)} className="m-menu__call">
-            {SITE.phone} 전화상담
+            {lang === "en" ? `${t.callConsult} ${SITE.phone}` : `${SITE.phone} ${t.callConsult}`}
           </a>
           <p>{SITE.address}</p>
         </div>

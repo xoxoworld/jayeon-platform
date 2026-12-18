@@ -28,20 +28,34 @@
 
   &__util { display: flex; align-items: center; gap: 24px; }
 
-  &__tel {
+  // KR | EN 언어 전환 (헤더 글자색을 그대로 따른다)
+  &__lang {
+    display: flex;
+    align-items: center;
     font-family: $ff-en;
-    font-size: 17px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 0;
+    letter-spacing: 0.04em;
 
-    &::before {
-      content: 'TEL';
+    .lang-switch__btn {
+      padding: 6px 4px;
+      color: inherit;
+      opacity: 0.55;
+      transition: opacity 0.2s, color 0.2s;
+
+      &:hover, &:focus-visible { opacity: 1; }
+      &[aria-pressed="true"] { opacity: 1; }
+    }
+    .lang-switch__btn + .lang-switch__btn::before {
+      content: '|';
       margin-right: 8px;
-      font-size: 12px;
-      font-weight: 500;
-      opacity: 0.6;
+      font-weight: 400;
+      opacity: 0.4;
     }
   }
+  &.is-scroll &__lang .lang-switch__btn[aria-pressed="true"],
+  &.is-open &__lang .lang-switch__btn[aria-pressed="true"],
+  &.is-white &__lang .lang-switch__btn[aria-pressed="true"] { color: $c-primary; }
 
   // 드롭다운 배경
   &__bg {
@@ -67,16 +81,16 @@
   &.is-open .header__bg { height: 330px; } // 하위메뉴 최대 6개 기준
   &.is-hide { transform: translateY(-100%); }
 
-  // 1280 이하 : 메뉴 5개와 겹치지 않게 여백·전화번호 축소
+  // 1280 이하 : 메뉴 5개와 겹치지 않게 여백 축소
   @include pc {
     &__inner { padding: 0 30px; }
-    &__tel { font-size: 15px; &::before { display: none; } }
   }
 
   @include tab {
     &__inner { height: $header-h-m; padding: 0 20px; }
     &__logo img { width: 120px; }
-    &__tel { display: none; }
+    &__util { gap: 16px; }
+    &__lang { font-size: 13px; }
     &.is-open .header__bg { height: 0; }
   }
 }
