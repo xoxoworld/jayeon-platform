@@ -1,6 +1,9 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { FIXTURE_PREFIX } from "@/lib/seed/fixtures";
-import { POST } from "@/app/api/inquiries/route";
+
+// after() needs a request scope. Delivery is covered by forward-cron.test.ts; here it never runs.
+vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: () => {} }));
+const { POST } = await import("@/app/api/inquiries/route");
 import { serviceClient } from "./helpers";
 
 const admin = serviceClient();

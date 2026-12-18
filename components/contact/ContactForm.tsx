@@ -152,7 +152,7 @@ export function ContactForm() {
       </div>
       <div className="form-row form-row--full form-agree">
         <input type="checkbox" id="fAgree" name="agree" required {...describe("agree")} />
-        <label htmlFor="fAgree">개인정보 수집 및 이용에 동의합니다. (상담 목적, 상담 완료 후 파기)</label>
+        <label htmlFor="fAgree">개인정보 수집 및 이용에 동의합니다. (상담 목적, 상담 완료 후 파기) 문의 내용은 견적 관리 데모(sitequote)로 함께 전달되며, 이름 · 전화번호는 일부를 가려 저장됩니다.</label>
         {fieldError("agree")}
       </div>
 

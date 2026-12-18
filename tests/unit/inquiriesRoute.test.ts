@@ -1,7 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const submitInquiry = vi.fn();
-vi.mock("@/lib/supabase/admin", () => ({ submitInquiry: (...a: unknown[]) => submitInquiry(...a) }));
+vi.mock("@/lib/supabase/admin", () => ({
+  submitInquiry: (...a: unknown[]) => submitInquiry(...a),
+  claimForwards: vi.fn(),
+  saveForward: vi.fn(),
+}));
+// after() needs a request scope: capture its callbacks instead of running them.
+const scheduled: (() => unknown)[] = [];
+vi.mock("next/server", async (orig) => ({
+  ...(await orig<typeof import("next/server")>()),
+  after: (fn: () => unknown) => void scheduled.push(fn),
+}));
+const forwardInquiries = vi.fn();
+vi.mock("@/lib/sitequote/forward", () => ({ forwardInquiries: (...a: unknown[]) => forwardInquiries(...a) }));
 
 const { POST } = await import("@/app/api/inquiries/route");
 
@@ -26,6 +38,8 @@ const post = (body: string, headers: Record<string, string> = {}) =>
 
 beforeEach(() => {
   submitInquiry.mockReset();
+  forwardInquiries.mockReset();
+  scheduled.length = 0;
   vi.stubEnv("RATE_LIMIT_SALT", "test-salt");
   vi.stubEnv("RATE_LIMIT_WINDOW_MINUTES", "");
 });
@@ -91,5 +105,33 @@ describe("POST /api/inquiries", () => {
     const res = await post(JSON.stringify(valid));
     expect(res.status).toBe(500);
     expect(submitInquiry).not.toHaveBeenCalled();
+  });
+
+  it("answers 201 before delivery runs, and schedules one delivery for that inquiry", async () => {
+    submitInquiry.mockResolvedValue({ ok: true, id: "i1" });
+    forwardInquiries.mockResolvedValue({ due: 1, sent: 1, retried: 0, failed: 0 });
+    const res = await post(JSON.stringify(valid));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(forwardInquiries).not.toHaveBeenCalled();
+    expect(scheduled).toHaveLength(1);
+    await scheduled[0]!();
+    expect(forwardInquiries).toHaveBeenCalledTimes(1);
+    expect(forwardInquiries.mock.calls[0]![1]).toMatchObject({ id: "i1", limit: 1 });
+  });
+
+  it("the honeypot and failed saves schedule nothing", async () => {
+    await post(JSON.stringify({ ...valid, botcheck: true }));
+    submitInquiry.mockResolvedValue({ ok: false, reason: "rate_limited" });
+    await post(JSON.stringify(valid));
+    expect(scheduled).toHaveLength(0);
+  });
+
+  it("a delivery that never settles does not hold the response", async () => {
+    submitInquiry.mockResolvedValue({ ok: true, id: "i1" });
+    forwardInquiries.mockReturnValue(new Promise(() => {}));
+    const res = await post(JSON.stringify(valid));
+    expect(res.status).toBe(201);
+    void scheduled[0]!();
   });
 });
