@@ -88,9 +88,11 @@ describe("ContactForm", () => {
     expect(screen.getByRole("alert").textContent).toBe("네트워크 오류입니다. 잠시 후 다시 시도해 주세요.");
   });
 
-  it("tells the visitor that a masked copy goes to the sitequote demo", () => {
+  it("tells the visitor the inquiry goes to the sitequote demo, which stores name and phone partly masked", () => {
     const label = screen.getByText(/개인정보 수집/).textContent ?? "";
-    expect(label).toContain("일부를 가린 상태로");
     expect(label).toContain("sitequote");
+    // jayeon sends them as entered; sitequote masks them when it stores them.
+    expect(label).toContain("가려 저장됩니다");
+    expect(label).not.toContain("가린 상태로");
   });
 });

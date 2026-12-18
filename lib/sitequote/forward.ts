@@ -14,29 +14,31 @@ export type ForwardSummary = { due: number; sent: number; retried: number; faile
 
 const COUNT_BY_STATUS = { sent: "sent", pending: "retried", failed: "failed" } as const;
 
-/**
- * Claims due inquiries (one by id, or the oldest `limit`), sends them in parallel and stores
- * what comes next. Never rejects: it runs inside after() and the cron route. A row whose state
- * could not be saved is not counted; its claim expires in 2 minutes and it is sent again
- * (sitequote's Idempotency-Key keeps that harmless).
- */
-export async function forwardInquiries(
-  deps: ForwardDeps,
+/** Claims due inquiries (one by id, or the oldest `limit`). Never rejects; nothing without config. */
+export async function claimDue(
+  deps: Pick<ForwardDeps, "claim">,
   opts: { id?: string; limit: number; config: SitequoteConfig | null },
-): Promise<ForwardSummary> {
-  const summary: ForwardSummary = { due: 0, sent: 0, retried: 0, failed: 0 };
-  const { config } = opts;
-  if (!config) return summary;
-
-  let rows: ForwardInquiry[];
+): Promise<ForwardInquiry[]> {
+  if (!opts.config) return [];
   try {
-    rows = await deps.claim({ ...(opts.id ? { id: opts.id } : {}), limit: opts.limit });
+    return await deps.claim({ ...(opts.id ? { id: opts.id } : {}), limit: opts.limit });
   } catch (err) {
     log.error("sitequote claim failed", { err });
-    return summary;
+    return [];
   }
-  summary.due = rows.length;
+}
 
+/**
+ * Sends claimed inquiries in parallel and stores what comes next. Never rejects. A row whose
+ * state could not be saved is not counted; its claim expires in 2 minutes and it is sent again
+ * (sitequote's Idempotency-Key keeps that harmless).
+ */
+export async function deliverClaimed(
+  deps: Omit<ForwardDeps, "claim">,
+  rows: ForwardInquiry[],
+  config: SitequoteConfig,
+): Promise<ForwardSummary> {
+  const summary: ForwardSummary = { due: rows.length, sent: 0, retried: 0, failed: 0 };
   await Promise.all(
     rows.map(async (row) => {
       const update = nextForwardState(await deps.send(row, config), row.forward_attempts, deps.now());
@@ -49,4 +51,14 @@ export async function forwardInquiries(
     }),
   );
   return summary;
+}
+
+/** Claim, then deliver: the inquiry route runs this whole inside after(). Never rejects. */
+export async function forwardInquiries(
+  deps: ForwardDeps,
+  opts: { id?: string; limit: number; config: SitequoteConfig | null },
+): Promise<ForwardSummary> {
+  const rows = await claimDue(deps, opts);
+  if (!opts.config || rows.length === 0) return { due: 0, sent: 0, retried: 0, failed: 0 };
+  return deliverClaimed(deps, rows, opts.config);
 }

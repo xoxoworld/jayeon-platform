@@ -202,10 +202,10 @@ flowchart LR
 | 400 · 401 · 403 · 413 · 422 | 다시 보내도 같으므로 바로 `실패` (서버 로그에 경고) |
 | 429 · 5xx · 시간 초과 · 네트워크 오류 | 5분 → 15분 → 1시간 → 3시간 → 6시간 → 12시간 뒤 다시(429는 `Retry-After`가 더 길면 그만큼), 7번째도 실패하면 `실패` |
 
-- **재시도:** UptimeRobot이 5분마다 `GET /api/cron/forward-inquiries?key=<FORWARD_CRON_SECRET>`을 부릅니다(무료 플랜은 헤더를 못 넣어 비밀값을 주소에 둠). 시각이 된 대기 건을 오래된 순으로 5건까지 보내고 `{ due, sent, retried, failed }`를 돌려줍니다. 키가 틀리면 404, 밀린 건이 없으면 sitequote를 부르지 않아 잠든 서버를 깨우지 않습니다. Vercel Cron은 무료 플랜에서 하루 1번이라 쓰지 않았습니다.
+- **재시도:** UptimeRobot이 5분마다 `GET /api/cron/forward-inquiries?key=<FORWARD_CRON_SECRET>`을 부릅니다(무료 플랜은 헤더를 못 넣어 비밀값을 주소에 둠). 시각이 된 대기 건을 오래된 순으로 5건까지 차지해 `{ due }`로 바로 답하고, 보내기는 응답 뒤(`after()`)에 합니다. sitequote가 깨어나는 1분 동안 UptimeRobot이 기다리다 jayeon 장애로 오해하지 않게 하려는 것입니다. 결과는 행과 로그에 남습니다. 키가 틀리면 404, 밀린 건이 없으면 sitequote를 부르지 않아 잠든 서버를 깨우지 않습니다. Vercel Cron은 무료 플랜에서 하루 1번이라 쓰지 않았습니다.
 - **같은 건을 두 번 보내지 않게:** 보내기 전에 DB 함수 `claim_inquiry_forwards`가 "대기 중이고 시각이 된" 행의 다음 시각을 2분 뒤로 미루며 차지합니다(`for update skip locked`). 응답 뒤 전달과 재시도가 겹쳐도 한쪽만 보내고, 그래도 겹치면 sitequote의 `Idempotency-Key`가 막습니다.
 - **보내지 않는 것:** 시드 문의와 이 기능 배포 전에 들어온 문의(`forward_status`가 비어 있음). 환경 값이 없으면(로컬 · 테스트) 아무것도 보내지 않고 대기로 둡니다.
-- **동의 문구:** 견적문의 폼의 개인정보 동의에 "이름 · 전화번호는 일부를 가린 상태로 견적 관리 데모(sitequote)에 함께 전달됩니다."를 덧붙였습니다.
+- **동의 문구:** 견적문의 폼의 개인정보 동의에 "문의 내용은 견적 관리 데모(sitequote)로 함께 전달되며, 이름 · 전화번호는 일부를 가려 저장됩니다."를 덧붙였습니다. jayeon은 입력한 그대로 보내고, 가리는 것은 sitequote가 데모 회사로 받을 때입니다. 그래서 연동 키는 꼭 sitequote **데모 회사**의 키여야 합니다.
 - **환경 값(서버 전용):** `SITEQUOTE_API_URL`, `SITEQUOTE_INTEGRATION_KEY`(sitequote 대표가 만든 연동 키), `FORWARD_CRON_SECRET`.
 
 ## 디자인: '자연 + 건축' 소재 색

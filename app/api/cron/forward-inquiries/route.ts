@@ -1,9 +1,11 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { after } from "next/server";
+import { log } from "@/lib/log";
 import { claimForwards, saveForward } from "@/lib/supabase/admin";
 import { sendToSitequote, sitequoteConfig } from "@/lib/sitequote/client";
-import { forwardInquiries } from "@/lib/sitequote/forward";
+import { claimDue, deliverClaimed } from "@/lib/sitequote/forward";
 
-/** Up to 5 deliveries in parallel, each waiting at most 75 s for a sleeping sitequote. */
+/** Up to 5 deliveries in parallel after the answer, each waiting at most 75 s for a sleeping sitequote. */
 export const maxDuration = 90;
 
 const BATCH = 5;
@@ -19,14 +21,20 @@ function keyMatches(key: string | null): boolean {
 /**
  * Retries sitequote deliveries that are due. UptimeRobot calls it every 5 minutes; its free plan
  * cannot send headers, so the secret is in the URL. A wrong key looks like no route at all (404).
- * Otherwise always 200, so a sitequote outage never reads as a jayeon outage. With nothing due it
- * does not call sitequote, so a sleeping instance stays asleep.
+ * Otherwise it claims what is due and answers 200 { due } at once; the sending happens after the
+ * answer, so a sitequote waking up (about a minute) never makes UptimeRobot time out and report
+ * jayeon down. Results go to the logs and the rows. With nothing due it does not call sitequote,
+ * so a sleeping instance stays asleep.
  */
 export async function GET(request: Request): Promise<Response> {
   if (!keyMatches(new URL(request.url).searchParams.get("key"))) return new Response(null, { status: 404 });
-  const summary = await forwardInquiries(
-    { claim: claimForwards, save: saveForward, send: sendToSitequote, now: () => new Date() },
-    { limit: BATCH, config: sitequoteConfig() },
-  );
-  return Response.json(summary, { headers: { "Cache-Control": "no-store" } });
+  const config = sitequoteConfig();
+  const rows = await claimDue({ claim: claimForwards }, { limit: BATCH, config });
+  if (config && rows.length > 0) {
+    after(async () => {
+      const summary = await deliverClaimed({ save: saveForward, send: sendToSitequote, now: () => new Date() }, rows, config);
+      log.info("sitequote retry batch", summary);
+    });
+  }
+  return Response.json({ due: rows.length }, { headers: { "Cache-Control": "no-store" } });
 }

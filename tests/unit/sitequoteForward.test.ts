@@ -75,3 +75,24 @@ describe("forwardInquiries", () => {
     expect(console.error).toHaveBeenCalled();
   });
 });
+
+describe("claimDue and deliverClaimed", () => {
+  it("claimDue returns nothing without config and swallows claim errors", async () => {
+    const { claimDue } = await import("@/lib/sitequote/forward");
+    const d = deps([row("a")], {});
+    expect(await claimDue(d, { limit: 5, config: null })).toEqual([]);
+    expect(d.claim).not.toHaveBeenCalled();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    d.claim.mockImplementationOnce(async () => {
+      throw new Error("db down");
+    });
+    expect(await claimDue(d, { limit: 5, config })).toEqual([]);
+  });
+
+  it("deliverClaimed sends the given rows and counts them", async () => {
+    const { deliverClaimed } = await import("@/lib/sitequote/forward");
+    const d = deps([], { a: { kind: "http", status: 201, retryAfterSec: null } });
+    expect(await deliverClaimed(d, [row("a")], config)).toEqual({ due: 1, sent: 1, retried: 0, failed: 0 });
+    expect(d.claim).not.toHaveBeenCalled();
+  });
+});
