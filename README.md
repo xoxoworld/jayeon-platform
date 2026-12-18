@@ -6,7 +6,7 @@
 
 - **데모**: https://jayeon-platform.vercel.app
 - **원본 사이트(정적)**: [xoxoworld/JAYEON-CONSTRUCTION](https://github.com/xoxoworld/JAYEON-CONSTRUCTION) — Vite 멀티 페이지 · SCSS · Vanilla JS · GSAP / Swiper / Lenis
-- **현재 단계**: 6단계 완료 — 메인 신뢰 · 전환 섹션과 상담 동선, 예약 API 호출의 요청 ID 로그, '자연 + 건축' 소재 색으로 디자인 정리. 앞서 5단계: 시공실적 상세 · 검색 · 지도, 4단계: 관리자 FAQ · 사이트 설정 관리, 3단계: 시공실적 CMS(사진 업로드 · 썸네일 처리), 2단계: 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
+- **현재 단계**: 7단계 — 견적문의를 [sitequote](https://github.com/xoxoworld/sitequote) 견적 관리 데모로 자동 전달(응답 뒤 전달 · 5분마다 재시도 · 관리자 전달 상태). 앞서 6단계: 메인 신뢰 · 전환 섹션과 상담 동선, 예약 API 호출의 요청 ID 로그, '자연 + 건축' 소재 색으로 디자인 정리. 앞서 5단계: 시공실적 상세 · 검색 · 지도, 4단계: 관리자 FAQ · 사이트 설정 관리, 3단계: 시공실적 CMS(사진 업로드 · 썸네일 처리), 2단계: 문의 접수 API + 관리자 문의 관리, 별도 API 서버와 연동한 방문 예약 + 관리자 예약 관리
 - **방문 예약**: https://jayeon-platform.vercel.app/contact/visit — 직접 만들어 배포한 [visit-booking-api](https://github.com/xoxoworld/visit-booking-api)(Express · PostgreSQL, Render + Neon)를 브라우저에서 호출
 - **관리자 데모**: https://jayeon-platform.vercel.app/admin — 로그인 화면에 데모 계정이 채워져 있습니다 (`demo@jayeon-platform.example` / `demo-jayeon-2026`)
 
@@ -177,6 +177,37 @@ flowchart LR
 
 > ⚠️ **면허 · 인증, 고객 후기, 연혁, 협력사는 모두 가상의 데모 데이터입니다.** [`lib/content/trust.ts`](lib/content/trust.ts) 한 파일에 모았고, 화면의 해당 섹션마다 "데모 데이터" 배지를 붙였습니다. 번호는 `데모-0000-00` 형식, 협력사는 실존하지 않는 이름을 글자로만, 후기는 실명 · 별점 · 날짜 없이 "지역 · 공사 유형 고객"으로만 씁니다(규칙은 단위 테스트로 확인). 연혁 첫 해(2011)는 숫자 섹션의 업력(15년+)과 맞춘 값이라, 업력을 바꾸면 함께 바꿔야 합니다.
 
+## 7단계: sitequote 연동
+
+이 사이트에 남긴 견적문의가 [sitequote](https://github.com/xoxoworld/sitequote)(건설 견적 · 공정 관리 SaaS)의 데모 회사 **견적 요청**으로 자동으로 들어갑니다. 방문자가 문의를 남기면 몇 분 안에 [sitequote 데모](https://sitequote-web.vercel.app)에서 그 문의로 견적서를 만들고 승인 · 발송까지 이어 갈 수 있습니다. 설계: [sitequote의 7단계 설계](https://github.com/xoxoworld/sitequote/blob/main/docs/superpowers/specs/2026-12-18-stage7-jayeon-integration-design.md) · 계획: [`docs/superpowers/plans/2026-12-18-stage7b-sitequote-forwarding.md`](docs/superpowers/plans/2026-12-18-stage7b-sitequote-forwarding.md)
+
+```mermaid
+flowchart LR
+  V["방문자"] -->|"POST /api/inquiries"| R["문의 접수 라우트"]
+  R -->|"201 (지금과 같음)"| V
+  R -.->|"응답 뒤 after()"| S["sitequote API<br/>POST /v1/integrations/inquiries"]
+  U["UptimeRobot<br/>5분마다"] -->|"GET /api/cron/forward-inquiries?key=…"| C["재시도 라우트"]
+  C -.->|"시각이 된 대기 건만"| S
+  R --> DB[("inquiries<br/>forward_*")]
+  C --> DB
+```
+
+- **방문자는 기다리지 않습니다.** 문의를 저장하고 바로 201로 답한 뒤, 응답이 나간 다음(`after()`)에 sitequote로 한 번 보냅니다. sitequote는 무료 서버라 잠들어 있으면 깨는 데 1분쯤 걸려서, 한 번에 75초까지 기다립니다(라우트 `maxDuration = 90`).
+- **보내는 값:** 이름 · 전화 · 분야 이름(예: `주거 인테리어`, 없으면 생략) · 지역(없으면 생략) · 공사 내용. `Authorization: Bearer <연동 키>`, `Idempotency-Key: <문의 id>`, `X-Request-Id: jy-…`. sitequote는 같은 `Idempotency-Key`를 한 번만 받아들이고, 데모 회사 문의는 **받을 때 이름 · 전화번호를 일부 가려서** 저장합니다(원본은 sitequote 어디에도 남지 않음).
+- **전달 상태**(`forward_status`): `pending` → `sent`, 또는 `failed`. 관리자 문의 목록 · 상세의 "sitequote" 칸에 `전달됨` · `대기 (n회 시도)` · `실패 (오류 코드)`로 보입니다.
+
+| sitequote 응답 | 결과 |
+| --- | --- |
+| 201 · 200 | `전달됨` |
+| 400 · 401 · 403 · 413 · 422 | 다시 보내도 같으므로 바로 `실패` (서버 로그에 경고) |
+| 429 · 5xx · 시간 초과 · 네트워크 오류 | 5분 → 15분 → 1시간 → 3시간 → 6시간 → 12시간 뒤 다시(429는 `Retry-After`가 더 길면 그만큼), 7번째도 실패하면 `실패` |
+
+- **재시도:** UptimeRobot이 5분마다 `GET /api/cron/forward-inquiries?key=<FORWARD_CRON_SECRET>`을 부릅니다(무료 플랜은 헤더를 못 넣어 비밀값을 주소에 둠). 시각이 된 대기 건을 오래된 순으로 5건까지 보내고 `{ due, sent, retried, failed }`를 돌려줍니다. 키가 틀리면 404, 밀린 건이 없으면 sitequote를 부르지 않아 잠든 서버를 깨우지 않습니다. Vercel Cron은 무료 플랜에서 하루 1번이라 쓰지 않았습니다.
+- **같은 건을 두 번 보내지 않게:** 보내기 전에 DB 함수 `claim_inquiry_forwards`가 "대기 중이고 시각이 된" 행의 다음 시각을 2분 뒤로 미루며 차지합니다(`for update skip locked`). 응답 뒤 전달과 재시도가 겹쳐도 한쪽만 보내고, 그래도 겹치면 sitequote의 `Idempotency-Key`가 막습니다.
+- **보내지 않는 것:** 시드 문의와 이 기능 배포 전에 들어온 문의(`forward_status`가 비어 있음). 환경 값이 없으면(로컬 · 테스트) 아무것도 보내지 않고 대기로 둡니다.
+- **동의 문구:** 견적문의 폼의 개인정보 동의에 "이름 · 전화번호는 일부를 가린 상태로 견적 관리 데모(sitequote)에 함께 전달됩니다."를 덧붙였습니다.
+- **환경 값(서버 전용):** `SITEQUOTE_API_URL`, `SITEQUOTE_INTEGRATION_KEY`(sitequote 대표가 만든 연동 키), `FORWARD_CRON_SECRET`.
+
 ## 디자인: '자연 + 건축' 소재 색
 
 원본에서 옮겨 온 색은 글자가 무채색(`#111` · `#333` · `#737373`)이고 어두운 섹션이 진녹 · 검정 · 회색 세 가지로 섞여 있어, 녹색 면 위에서 글자만 차갑게 뜨고 섹션 흐름이 끊겼습니다(#24). 회사명에 맞춰 섹션 면을 자연과 건축의 소재 색으로 나눴습니다(#25).
@@ -336,6 +367,7 @@ Content-Type: application/json
 
 - IP는 솔트와 함께 SHA-256으로 해시해서 저장합니다. 원래 IP는 저장하지 않습니다.
 - 횟수 확인과 저장은 DB 함수 하나에서 한 트랜잭션으로 처리합니다. 검증에 실패한 요청은 횟수에 들어가지 않습니다.
+- 저장한 뒤 응답과 상관없이 sitequote로 전달합니다([7단계](#7단계-sitequote-연동)). 응답은 바뀌지 않습니다.
 
 ### service role을 어디서 왜 쓰나
 
@@ -343,7 +375,7 @@ Content-Type: application/json
 
 그래서 service role 키는 **서버 전용 모듈 두 개에만** 두었습니다.
 
-- `lib/supabase/admin.ts` — `submitInquiry()` 하나만 내보내고, `app/api/inquiries/route.ts`에서만 import합니다.
+- `lib/supabase/admin.ts` — 문의 저장(`submitInquiry`)과 sitequote 전달 차지 · 결과 저장(`claimForwards` · `saveForward`, 7단계) 세 가지만 내보내고, `app/api/inquiries/route.ts`와 `app/api/cron/forward-inquiries/route.ts`에서만 import합니다.
 - `lib/supabase/imageStore.ts`(3단계) — 변환한 이미지를 `portfolio` · `portfolio-demo` 버킷에 쓰고 지우는 일만 합니다. `app/admin/(panel)/works/actions.ts`와 `photoActions.ts`에서만 import합니다. 로그인한 사용자에게 버킷 쓰기 정책을 주지 않으려고 파일 저장만 이 모듈로 분리했고, 실적과 사진 행은 여전히 사용자 세션과 RLS로 씁니다.
 
 이 규칙은 단위 테스트(`serviceRoleIsolation.test.ts`)가 강제합니다. 다만 키 자체는 DB의 모든 권한을 가집니다. "문의 저장만 한다", "이미지 파일만 다룬다"는 보장은 Postgres 권한이 아니라 **코드 격리와 테스트**에서 나옵니다.
@@ -533,6 +565,7 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - [x] **6단계** — 메인 신뢰 · 전환: 메인 8 → 15개 섹션, 견적문의 · 방문예약 동선과 모바일 하단 상담 바, 시공 지역 · FAQ 미리보기(실제 데이터), 인증 · 후기 · 연혁 · 협력사(데모 표시)
 - [x] **운영 관측** — 서버 로그를 JSON 한 줄 형식으로 통일, 예약 API 호출에 요청 ID를 붙여 Vercel · Render 로그를 연결, API 저장소의 낮 시간 가동 확인(API DB 상태 · 메인 페이지, 실패 시 GitHub 메일 알림)
 - [x] **디자인 정리** — 무채색 글자 · 제각각이던 어두운 섹션을 로고 그린 기준 토큰으로 통일하고, 섹션 면을 '자연 + 건축' 소재 색(소나무 · 이끼 · 흙 · 콘크리트 · 철골)으로 재배치, 모든 조합 WCAG AA
+- [x] **7단계** — sitequote 연동: 견적문의를 응답 뒤 sitequote 데모로 전달, UptimeRobot 5분 재시도 · 백오프 · 영구 실패, DB 함수로 중복 전송 방지, 관리자 전달 상태, 동의 문구
 - [x] **사이트 품질** — 모바일 Lighthouse 서브 페이지 성능 60~79 → 94~97 · 메인 74 → 93(6단계 후 운영 주소), 접근성 100, robots · sitemap · OG 이미지
 
 ## 문서
