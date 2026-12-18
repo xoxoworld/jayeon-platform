@@ -8,7 +8,8 @@ export const inquiryInputSchema = z.object({
   phone: z
     .string()
     .transform((v) => v.replace(/\D/g, ""))
-    .refine((d) => d.length >= 9 && d.length <= 11, "연락처를 정확히 입력해 주세요.")
+    // 0 first, 9–11 digits: the same rule sitequote applies to forwarded inquiries.
+    .refine((d) => /^0\d{8,10}$/.test(d), "연락처를 정확히 입력해 주세요.")
     .transform((d) => formatPhone(d)),
   category: z
     .union([z.enum(CATEGORY_CODES, "공사 분야를 다시 선택해 주세요."), z.literal(""), z.undefined(), z.null()])

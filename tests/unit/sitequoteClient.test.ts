@@ -41,6 +41,15 @@ describe("sendToSitequote", () => {
     expect(headers.get("content-type")).toBe("application/json");
     expect(headers.get("x-request-id")).toMatch(/^jy-[0-9a-f-]{36}$/);
     expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(init?.redirect).toBe("manual");
+  });
+
+  it("logs a 2xx other than 200/201 as a failure, matching how it is stored", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const fetch = fakeFetch(new Response(null, { status: 204 }));
+    expect(await sendToSitequote(inquiry, config, { fetch })).toEqual({ kind: "http", status: 204, retryAfterSec: null });
+    expect(warn).toHaveBeenCalled();
   });
 
   it("omits category and region when they are null", async () => {

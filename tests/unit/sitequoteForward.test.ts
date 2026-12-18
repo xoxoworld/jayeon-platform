@@ -74,6 +74,16 @@ describe("forwardInquiries", () => {
     expect(await forwardInquiries(d, { limit: 5, config })).toEqual({ due: 0, sent: 0, retried: 0, failed: 0 });
     expect(console.error).toHaveBeenCalled();
   });
+
+  it("a send that throws is stored as a network failure and retried", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const d = deps([row("a")], {});
+    d.send.mockImplementationOnce(async () => {
+      throw new Error("boom");
+    });
+    expect(await forwardInquiries(d, { limit: 5, config })).toEqual({ due: 1, sent: 0, retried: 1, failed: 0 });
+    expect(d.save).toHaveBeenCalledWith("a", expect.objectContaining({ forward_status: "pending", forward_error: "network" }));
+  });
 });
 
 describe("claimDue and deliverClaimed", () => {
