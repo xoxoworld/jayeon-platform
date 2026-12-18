@@ -19,6 +19,10 @@ export type InquiryRow = {
   status: InquiryStatus;
   created_at: string;
   assignee: { name: string } | null;
+  /** Delivery to sitequote (stage 7); null for seed and older inquiries. */
+  forward_status: "pending" | "sent" | "failed" | null;
+  forward_attempts: number;
+  forward_error: string | null;
 };
 
 export type ListParams = { status: InquiryStatus | null; category: CategoryCode | null; q: string; page: number };
@@ -49,7 +53,8 @@ export function buildSearchOr(q: string): string | null {
   return term ? `name.ilike.%${term}%,detail.ilike.%${term}%` : null;
 }
 
-const SELECT = "id, name, phone, category, area, status, created_at, assignee:profiles!inquiries_assignee_id_fkey(name)";
+const SELECT =
+  "id, name, phone, category, area, status, created_at, forward_status, forward_attempts, forward_error, assignee:profiles!inquiries_assignee_id_fkey(name)";
 
 export async function listInquiries(
   supabase: SupabaseClient,

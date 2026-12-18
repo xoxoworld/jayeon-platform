@@ -87,4 +87,10 @@ describe("ContactForm", () => {
     await submit();
     expect(screen.getByRole("alert").textContent).toBe("네트워크 오류입니다. 잠시 후 다시 시도해 주세요.");
   });
+
+  it("tells the visitor that a masked copy goes to the sitequote demo", () => {
+    const label = screen.getByText(/개인정보 수집/).textContent ?? "";
+    expect(label).toContain("일부를 가린 상태로");
+    expect(label).toContain("sitequote");
+  });
 });
