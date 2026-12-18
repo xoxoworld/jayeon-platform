@@ -18,9 +18,9 @@ function sourceFiles(p: string): string[] {
 const files = ROOTS.flatMap(sourceFiles).map((f) => f.split(path.sep).join("/"));
 
 describe("service role isolation", () => {
-  it("only the inquiries route imports lib/supabase/admin", () => {
+  it("only the inquiry and delivery routes import lib/supabase/admin", () => {
     const importers = files.filter((f) => /from\s+["'][^"']*lib\/supabase\/admin["']/.test(readFileSync(f, "utf8")));
-    expect(importers).toEqual(["app/api/inquiries/route.ts"]);
+    expect(importers.sort()).toEqual(["app/api/cron/forward-inquiries/route.ts", "app/api/inquiries/route.ts"]);
   });
 
   it("only works actions import lib/supabase/imageStore", () => {
