@@ -58,6 +58,9 @@ export async function sendToSitequote(
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS),
+      // A redirect means SITEQUOTE_API_URL is wrong (http://, a doubled /v1): fail at once instead
+      // of following it to a 404/405 that is only retried for a day.
+      redirect: "manual",
     });
     const retryAfter = res.headers.get("retry-after");
     result = { kind: "http", status: res.status, retryAfterSec: retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : null };
@@ -68,7 +71,7 @@ export async function sendToSitequote(
   }
   const outcome = result.kind === "http" ? { status: result.status } : { kind: result.kind };
   const line = { ...fields, ...outcome, durationMs: Date.now() - started };
-  if (result.kind === "http" && result.status < 300) log.info("sitequote delivery", line);
+  if (result.kind === "http" && (result.status === 200 || result.status === 201)) log.info("sitequote delivery", line);
   else log.warn("sitequote delivery failed", line);
   return result;
 }

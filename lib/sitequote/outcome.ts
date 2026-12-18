@@ -21,7 +21,10 @@ const MIN = 60_000;
 export const BACKOFF_MS: readonly number[] = [5 * MIN, 15 * MIN, 60 * MIN, 180 * MIN, 360 * MIN, 720 * MIN];
 /** The 7th failed attempt is final (about a day after the first). */
 export const MAX_ATTEMPTS = 7;
-/** Sending again gets the same answer: the request itself or the key is wrong. */
+/**
+ * Sending again gets the same answer: the request itself or the key is wrong. Any 3xx is
+ * permanent too: the client does not follow redirects, so one means the URL setting is wrong.
+ */
 const PERMANENT = new Set([400, 401, 403, 413, 422]);
 
 export function nextForwardState(result: SendResult, previousAttempts: number, now: Date): ForwardUpdate {
@@ -30,7 +33,9 @@ export function nextForwardState(result: SendResult, previousAttempts: number, n
     return { forward_status: "sent", forward_attempts: attempts, forward_next_at: null, forward_error: null, forwarded_at: now.toISOString() };
   }
   const error = result.kind === "http" ? `http_${result.status}` : result.kind;
-  if ((result.kind === "http" && PERMANENT.has(result.status)) || attempts >= MAX_ATTEMPTS) {
+  const permanent =
+    result.kind === "http" && (PERMANENT.has(result.status) || (result.status >= 300 && result.status < 400));
+  if (permanent || attempts >= MAX_ATTEMPTS) {
     return { forward_status: "failed", forward_attempts: attempts, forward_next_at: null, forward_error: error, forwarded_at: null };
   }
   let wait = BACKOFF_MS[Math.min(previousAttempts, BACKOFF_MS.length - 1)]!;

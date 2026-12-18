@@ -17,6 +17,13 @@ describe("nextForwardState", () => {
     });
   });
 
+  it.each([301, 302, 307, 308])("a %i redirect means a wrong SITEQUOTE_API_URL and fails at once", (status) => {
+    expect(nextForwardState({ kind: "http", status, retryAfterSec: null }, 0, now)).toMatchObject({
+      forward_status: "failed",
+      forward_error: `http_${status}`,
+    });
+  });
+
   it.each([400, 401, 403, 413, 422])("%i fails at once", (status) => {
     expect(nextForwardState({ kind: "http", status, retryAfterSec: null }, 0, now)).toMatchObject({
       forward_status: "failed",

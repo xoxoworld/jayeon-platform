@@ -200,13 +200,24 @@ flowchart LR
 | --- | --- |
 | 201 · 200 | `전달됨` |
 | 400 · 401 · 403 · 413 · 422 | 다시 보내도 같으므로 바로 `실패` (서버 로그에 경고) |
+| 3xx 리다이렉트 | 따라가지 않고 바로 `실패`: `SITEQUOTE_API_URL`이 틀렸다는 뜻(`http://` · 끝에 `/v1` 중복 등) |
+| 그 밖의 2xx(204 등) | 아래 줄처럼 다시 보내고, 로그에도 실패로 남김 |
 | 429 · 5xx · 시간 초과 · 네트워크 오류 | 5분 → 15분 → 1시간 → 3시간 → 6시간 → 12시간 뒤 다시(429는 `Retry-After`가 더 길면 그만큼), 7번째도 실패하면 `실패` |
 
 - **재시도:** UptimeRobot이 5분마다 `GET /api/cron/forward-inquiries?key=<FORWARD_CRON_SECRET>`을 부릅니다(무료 플랜은 헤더를 못 넣어 비밀값을 주소에 둠). 시각이 된 대기 건을 오래된 순으로 5건까지 차지해 `{ due }`로 바로 답하고, 보내기는 응답 뒤(`after()`)에 합니다. sitequote가 깨어나는 1분 동안 UptimeRobot이 기다리다 jayeon 장애로 오해하지 않게 하려는 것입니다. 결과는 행과 로그에 남습니다. 키가 틀리면 404, 밀린 건이 없으면 sitequote를 부르지 않아 잠든 서버를 깨우지 않습니다. Vercel Cron은 무료 플랜에서 하루 1번이라 쓰지 않았습니다.
 - **같은 건을 두 번 보내지 않게:** 보내기 전에 DB 함수 `claim_inquiry_forwards`가 "대기 중이고 시각이 된" 행의 다음 시각을 2분 뒤로 미루며 차지합니다(`for update skip locked`). 응답 뒤 전달과 재시도가 겹쳐도 한쪽만 보내고, 그래도 겹치면 sitequote의 `Idempotency-Key`가 막습니다.
 - **보내지 않는 것:** 시드 문의와 이 기능 배포 전에 들어온 문의(`forward_status`가 비어 있음). 환경 값이 없으면(로컬 · 테스트) 아무것도 보내지 않고 대기로 둡니다.
 - **동의 문구:** 견적문의 폼의 개인정보 동의에 "문의 내용은 견적 관리 데모(sitequote)로 함께 전달되며, 이름 · 전화번호는 일부를 가려 저장됩니다."를 덧붙였습니다. jayeon은 입력한 그대로 보내고, 가리는 것은 sitequote가 데모 회사로 받을 때입니다. 그래서 연동 키는 꼭 sitequote **데모 회사**의 키여야 합니다.
-- **환경 값(서버 전용):** `SITEQUOTE_API_URL`, `SITEQUOTE_INTEGRATION_KEY`(sitequote 대표가 만든 연동 키), `FORWARD_CRON_SECRET`.
+- **환경 값(서버 전용):** `SITEQUOTE_API_URL`(예: `https://sitequote-api.onrender.com`, `/v1` 없이), `SITEQUOTE_INTEGRATION_KEY`(sitequote 대표가 만든 연동 키), `FORWARD_CRON_SECRET`.
+- **전화번호 규칙:** 문의 폼은 0으로 시작하는 9~11자리만 받습니다. sitequote도 같은 규칙이라, 폼을 통과한 문의가 `http_422`로 실패하지 않습니다.
+- **재시도 비밀값이 새면:** `FORWARD_CRON_SECRET`은 주소에 있어 Vercel 요청 로그와 UptimeRobot 설정에 남습니다. 새 값을 만들어(`openssl rand -hex 32`) Vercel 환경 값을 바꾸고 다시 배포한 뒤, UptimeRobot 모니터 주소도 같은 값으로 바꿉니다. 이 키로 할 수 있는 일은 이미 시각이 된 대기 건을 보내게 하는 것뿐이고 응답은 `{ due }` 숫자 하나라, 새도 문의 내용이 드러나지는 않습니다.
+- **실패한 건을 다시 보내려면:** 원인(주소 · 키)을 고친 뒤 Supabase SQL 편집기에서 대기로 돌리면, 다음 재시도(5분 안)에 보냅니다.
+
+  ```sql
+  update public.inquiries
+     set forward_status = 'pending', forward_attempts = 0, forward_next_at = now(), forward_error = null
+   where forward_status = 'failed';  -- 한 건만: and id = '…'
+  ```
 - **실제 주소에서 잰 값(12-18):** sitequote가 깨어 있을 때 0.7초 · 1.1초, 20분 쉬게 해 잠든 뒤에는 28.0초 만에 201(응답 뒤에 기다림). 세 번 모두 방문자는 2초 안에 201을 받았습니다.
 - **배포 순서:** 새 칸을 읽는 코드라 운영 DB에 마이그레이션을 먼저 적용합니다(`supabase db push --remote`, CLI 3은 `--remote`가 없으면 로컬 DB에 적용). 실제로 순서가 바뀐 동안 관리자 문의 화면이 열리지 않았고, 그 사이 들어온 문의는 배포 전 문의처럼 보내지 않았습니다.
 
