@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { forwardLabel } from "@/lib/admin/forward";
 import type { InquiryRow } from "@/lib/admin/inquiries";
 import { formatKst } from "@/lib/admin/format";
 import { categoryLabel } from "@/lib/inquiries/constants";
@@ -15,6 +16,7 @@ export function InquiryTable({ rows, compact = false }: { rows: InquiryRow[]; co
           <th scope="col">분야</th>
           {!compact && <th scope="col">지역</th>}
           <th scope="col">상태</th>
+          {!compact && <th scope="col">sitequote</th>}
           {!compact && <th scope="col">담당자</th>}
         </tr>
       </thead>
@@ -33,6 +35,7 @@ export function InquiryTable({ rows, compact = false }: { rows: InquiryRow[]; co
             <td>
               <StatusBadge status={r.status} />
             </td>
+            {!compact && <td>{forwardLabel(r) ?? "-"}</td>}
             {!compact && <td>{r.assignee?.name ?? "-"}</td>}
           </tr>
         ))}

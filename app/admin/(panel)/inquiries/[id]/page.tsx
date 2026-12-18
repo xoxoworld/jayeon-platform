@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/admin";
 import { getInquiry } from "@/lib/admin/inquiries";
 import { formatKst } from "@/lib/admin/format";
+import { forwardLabel } from "@/lib/admin/forward";
 import { categoryLabel, statusLabel } from "@/lib/inquiries/constants";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { InquiryControls, NoteForm } from "@/components/admin/InquiryControls";
@@ -17,6 +18,7 @@ export default async function InquiryDetailPage(props: PageProps<"/admin/inquiri
   const detail = await getInquiry(supabase, id);
   if (!detail) notFound();
   const { inquiry, notes, admins } = detail;
+  const forwarded = forwardLabel(inquiry);
 
   return (
     <>
@@ -43,6 +45,12 @@ export default async function InquiryDetailPage(props: PageProps<"/admin/inquiri
             <dd>{inquiry.area ?? "-"}</dd>
             <dt>담당자</dt>
             <dd>{inquiry.assignee?.name ?? "미지정"}</dd>
+            {forwarded && (
+              <>
+                <dt>sitequote</dt>
+                <dd>{forwarded}</dd>
+              </>
+            )}
           </dl>
           <p className="admin-detail__body">{inquiry.detail}</p>
         </section>
