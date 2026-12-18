@@ -717,10 +717,8 @@
     &__num { margin-top: 20px; font-size: 40px; small { font-size: 13px; } }
   }
 
-  // 모션 최소화 설정 사용자 : 바로 완성 상태
+  // 모션 최소화 설정 사용자 : 한 번 그려지는 효과는 그대로, 끝없이 흔들리는 고리만 멈춤
   @media (prefers-reduced-motion: reduce) {
-    &__ico .ln, &__ico .ck { stroke-dashoffset: 0; transition: none; }
-    &__ico .pt { transform: none; transition: none; }
     &__hook { animation: none !important; }
   }
 }
