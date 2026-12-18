@@ -1,27 +1,37 @@
+"use client";
+
 import Link from "next/link";
 import { SITE } from "@/lib/site";
-import { NAV, telHref } from "./nav";
+import { useLang } from "@/lib/i18n/lang";
+import { UI } from "@/lib/i18n/ui";
+import { NAV, navLabel, telHref } from "./nav";
 import { QuickMenu } from "./QuickMenu";
 import { CtaBar } from "./CtaBar";
 
 export function Footer() {
+  const lang = useLang();
+  const t = UI[lang];
   return (
     <>
       <footer className="footer">
         <div className="inner">
           <div className="footer__top">
-            <img src="/images/common/logo-white.webp" alt={SITE.name} className="footer__logo" width={140} height={40} />
+            <img src="/images/common/logo-white.webp" alt={t.siteName} className="footer__logo" width={140} height={40} />
             <ul className="footer__menu">
               {NAV.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href}>{item.label}</Link>
+                  <Link href={item.href}>{navLabel(item, lang)}</Link>
                 </li>
               ))}
             </ul>
           </div>
           <address className="footer__info">
-            <span>상호 : {SITE.name} (포트폴리오 데모)</span>
-            <span>주소 : {SITE.address}</span>
+            <span>
+              {t.footerCompany} : {t.siteName} ({t.footerDemo})
+            </span>
+            <span>
+              {t.footerAddress} : {SITE.address}
+            </span>
             <span>
               TEL : <a href={telHref(SITE.phone)}>{SITE.phone}</a>
             </span>
