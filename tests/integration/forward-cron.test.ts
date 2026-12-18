@@ -123,16 +123,20 @@ describe("delivery to sitequote against the database", () => {
     const res = await cron();
     expect(res.status).toBe(200);
     expect((await res.json()).due).toBeGreaterThanOrEqual(1);
+    // The answer comes first; the sends run after it.
+    expect(await state(due)).toMatchObject({ forward_status: "pending", forward_attempts: 1 });
+    await runScheduled();
     expect(await state(due)).toMatchObject({ forward_status: "sent", forward_attempts: 2 });
     expect(await state(later)).toMatchObject({ forward_status: "pending", forward_attempts: 1 });
   });
 
   it("with nothing due the cron URL makes no call to sitequote", async () => {
     // Drain anything due (this run's rows, or leftovers in the local DB) first.
-    for (let i = 0; i < 20 && (await (await cron()).json()).due > 0; i++);
+    for (let i = 0; i < 20 && (await (await cron()).json()).due > 0; i++) await runScheduled();
     sqCalls.length = 0;
     const res = await cron();
-    expect(await res.json()).toEqual({ due: 0, sent: 0, retried: 0, failed: 0 });
+    expect(await res.json()).toEqual({ due: 0 });
+    await runScheduled();
     expect(sqCalls).toEqual([]);
   });
 
@@ -150,6 +154,7 @@ describe("delivery to sitequote against the database", () => {
       .select("id")
       .single();
     await cron();
+    await runScheduled();
     expect(await state(data!.id)).toMatchObject({ forward_status: null, forward_attempts: 0 });
   });
 
