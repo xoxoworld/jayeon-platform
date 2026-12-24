@@ -81,7 +81,7 @@ jobs:
         env:
           # Real-contact strings the site must never serve (repo secret; check is skipped if unset).
           FORBIDDEN_STRINGS: ${{ secrets.FORBIDDEN_STRINGS }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: playwright-report

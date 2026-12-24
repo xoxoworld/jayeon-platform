@@ -283,7 +283,7 @@ flowchart LR
 | /business | 94 | 3.1 s | 0.003 | 100 | 99 |
 
 - 머지 직전 같은 날 운영 메인은 96 · LCP 2.8 s였습니다. 섹션이 늘어난 비용은 성능 3점 · LCP 0.4 s 정도이고, 새 섹션 이미지는 늦게 불러오고 새 섹션은 서버 컴포넌트라 첫 화면 경로에는 거의 영향이 없습니다.
-- 이날은 아래에 적은 "운영 주소에서 메인 LCP 약 5.0 s" 현상이 재현되지 않았습니다(두 번 모두 3초대). 측정 시점의 네트워크 · 캐시 상태에 따라 달라지는 것으로 보고 기록만 남겨 둡니다.
+- 이날은 위에 적은 "운영 주소에서 메인 LCP 약 5.0 s" 현상이 재현되지 않았습니다(두 번 모두 3초대). 측정 시점의 네트워크 · 캐시 상태에 따라 달라지는 것으로 보고 기록만 남겨 둡니다.
 - 메인 SEO가 92로 떨어진 원인은 FAQ 미리보기의 "전체 보기" 링크 문구(`link-text`)였고, "자주 묻는 질문 전체 보기"로 고쳤습니다.
 - 미리보기 고유 주소에서는 /portfolio가 86으로 나왔지만 운영 주소에서는 95로, 주소에 따른 측정 차이였습니다.
 
@@ -306,12 +306,13 @@ LIGHTHOUSE_DIR=<lighthouse를 설치한 폴더> CHROME_PATH=<chrome.exe> \
 flowchart LR
   Page["/contact/visit<br/>VisitBooking (Client Component)"] -->|"GET /slots · POST /bookings<br/>CORS · Idempotency-Key"| API["visit-booking-api<br/>Express 5 · Render (싱가포르)"]
   API --> Neon[("Neon Postgres")]
-  GH["GitHub Actions (API 저장소)<br/>04:00 데모 초기화 · 낮 10분마다 /health"] --> API
+  GH["GitHub Actions (API 저장소)<br/>04:00 데모 초기화"] --> API
+  UR["UptimeRobot<br/>5분마다 /health"] --> API
   GH --> Neon
 ```
 
 - **브라우저가 API를 직접 호출합니다.** jayeon 서버를 거치면 API의 요청 횟수 제한이 Vercel IP 하나로 묶이기 때문입니다. API는 `CORS_ORIGINS`에 이 사이트만 허용합니다.
-- **무료 서버의 콜드 스타트를 화면에서 처리합니다.** 15분 동안 요청이 없으면 서버가 잠들어 깨는 데 1분쯤 걸립니다. 3초가 지나면 "예약 서버를 준비하고 있어요", 75초가 지나면 "다시 시도"를 보여주고, 낮 시간에는 GitHub Actions가 서버를 깨워 둡니다.
+- **무료 서버의 콜드 스타트를 화면에서 처리합니다.** 15분 동안 요청이 없으면 서버가 잠들어 깨는 데 1분쯤 걸립니다. 3초가 지나면 "예약 서버를 준비하고 있어요", 75초가 지나면 "다시 시도"를 보여주고, 평소에는 UptimeRobot이 5분마다 불러 서버를 깨워 둡니다.
 - **재시도해도 예약이 두 번 생기지 않습니다.** 같은 내용으로 다시 보내면 같은 `Idempotency-Key`를 써서, 응답을 못 받은 첫 요청이 사실 성공했어도 API가 첫 예약을 그대로 돌려줍니다.
 - **그사이 다른 사람이 예약했거나 새벽 초기화로 시간이 사라졌으면**(409 · 404) 안내와 함께 시간 목록을 다시 불러옵니다.
 - **시간은 항상 한국 시간으로 묶고 표시합니다.** 방문자의 컴퓨터 시간대와 관계없습니다.
@@ -407,6 +408,7 @@ Content-Type: application/json
 ```mermaid
 erDiagram
   categories ||--o{ works : "category_slug"
+  regions |o--o{ works : "region_code"
   works ||--o{ work_images : "work_id (cascade)"
   categories {
     text slug PK
@@ -418,12 +420,26 @@ erDiagram
     int legacy_id UK "원본 사진 번호"
     text category_slug FK
     text title
-    text location
+    text region_code FK
+    text status "in_progress · completed"
+    date started_on
     date completed_on
+    text scale
+    text client_type
+    text summary
+    bool is_featured "대표 실적"
     text cover_path
     bool is_published
     bool is_seed
     bool is_demo "데모 실적 여부"
+    int sort_order
+  }
+  regions {
+    text code PK
+    text sido
+    text name
+    float lat
+    float lng
     int sort_order
   }
   work_images {
@@ -576,7 +592,7 @@ RLS 정책만 만들면 될 줄 알았는데, 시드 스크립트(`service_role`
 - [x] **4단계** — FAQ · 사이트 설정 관리, `updateTag`로 공개 페이지 즉시 갱신, 데모는 실제 값의 복사본에서만 수정, 테스트 보강
 - [x] **5단계** — 시공실적 상세 페이지 · 검색 · 연도/상태 필터 · 시·군·구 지도(`regions`) · 메인 대표 실적, 시드는 id를 유지한 채 데모 상세 정보로 재시드
 - [x] **6단계** — 메인 신뢰 · 전환: 메인 8 → 15개 섹션, 견적문의 · 방문예약 동선과 모바일 하단 상담 바, 시공 지역 · FAQ 미리보기(실제 데이터), 인증 · 후기 · 연혁 · 협력사(데모 표시)
-- [x] **운영 관측** — 서버 로그를 JSON 한 줄 형식으로 통일, 예약 API 호출에 요청 ID를 붙여 Vercel · Render 로그를 연결, API 저장소의 낮 시간 가동 확인(API DB 상태 · 메인 페이지, 실패 시 GitHub 메일 알림)
+- [x] **운영 관측** — 서버 로그를 JSON 한 줄 형식으로 통일, 예약 API 호출에 요청 ID를 붙여 Vercel · Render 로그를 연결, UptimeRobot 가동 확인(API · API DB 상태 · 메인 페이지, 실패 시 메일 알림)
 - [x] **디자인 정리** — 무채색 글자 · 제각각이던 어두운 섹션을 로고 그린 기준 토큰으로 통일하고, 섹션 면을 '자연 + 건축' 소재 색(소나무 · 이끼 · 흙 · 콘크리트 · 철골)으로 재배치, 모든 조합 WCAG AA
 - [x] **7단계** — sitequote 연동: 견적문의를 응답 뒤 sitequote 데모로 전달, UptimeRobot 5분 재시도 · 백오프 · 영구 실패, DB 함수로 중복 전송 방지, 관리자 전달 상태, 동의 문구
 - [x] **사이트 품질** — 모바일 Lighthouse 서브 페이지 성능 60~79 → 94~97 · 메인 74 → 93(6단계 후 운영 주소), 접근성 100, robots · sitemap · OG 이미지
